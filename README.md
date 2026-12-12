@@ -21,7 +21,6 @@ A modern, high-performance web portal for FAST-NUCES students to browse, search,
 - **In-Browser Preview & Direct Download**: Proxied file streaming with automatic content-type negotiation for PDFs, code files, and documents.
 - **Bookmarks & Saved Courses**: Client-side persistence for quick access to your current courses.
 - **Open-Source Credits Leaderboard**: Transparent ranking and attribution for repository contributors.
-- **Repo Submissions & Feedback**: Direct user workflows for submitting new course archives and requesting features.
 
 ---
 
@@ -89,9 +88,7 @@ fastianhub/
 ├── components/
 │   ├── CourseCard.tsx           # Interactive course card
 │   ├── CourseDetailsSheet.tsx   # Material drawer & categorizer
-│   ├── FeedbackModal.tsx        # Feedback & feature request modal
-│   ├── PastPapersView.tsx       # Core past papers browser view
-│   └── SubmitRepoModal.tsx      # Repository contribution modal
+│   └── PastPapersView.tsx       # Core past papers browser view
 ├── data/
 │   ├── contributors.json        # Verified archive contributors
 │   └── pastPapers.json          # Compiled multi-campus database

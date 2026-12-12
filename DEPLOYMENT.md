@@ -41,7 +41,7 @@ The build refreshes the archive using the existing pipeline. If GitHub is unreac
 - Production is indexable by default. Leave `SITE_INDEXABLE` unset or set it to `true` on production. Set `SITE_INDEXABLE=false` on non-Vercel staging hosts. Development and Vercel previews are always non-indexable, including when the override is accidentally true.
 - These settings and verification tags are evaluated **at build time**. Rebuild after changing them; do not promote a preview-built artifact directly to production.
 - Optional: set `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` to your real verification tokens before building. DNS verification is also available; no invented tokens are included.
-- The host must allow the existing GitHub/raw.githubusercontent.com requests. Confirm that the existing Formspree endpoint accepts submissions from the production domain.
+- The host must allow the existing GitHub/raw.githubusercontent.com requests.
 - Keep preview deployments behind host authentication when possible. `robots.txt` and `noindex` are search controls, not access controls.
 
 ## After the domain is live
@@ -49,7 +49,7 @@ The build refreshes the archive using the existing pipeline. If GitHub is unreac
 1. Verify the domain in [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters/).
 2. Submit `https://fastianhub.com/sitemap.xml` to both. The sitemap currently contains the homepage, credits, motivation, and the four campus pages.
 3. Run the production SEO check above. Inspect the homepage and each campus URL in Search Console; request indexing and verify Google can render them.
-4. Check one paper preview and download from each campus, bookmark persistence, search, filters, and the two existing submission forms. Form submissions require an intentional manual test because they send a message to the owner.
+4. Check one paper preview and download from each campus, bookmark persistence, search, and filters.
 5. Monitor indexing, campus query impressions/clicks, and field Core Web Vitals after traffic arrives. Search visibility requires ongoing useful archives and relevant links; technical SEO cannot promise a position or permanent immunity to search changes.
 
 ## Campus URLs and maintenance

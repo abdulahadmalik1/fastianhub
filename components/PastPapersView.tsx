@@ -4,8 +4,6 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import pastPapersData from '@/data/pastPapers.json';
-import SubmitRepoModal from './SubmitRepoModal';
-import FeedbackModal from './FeedbackModal';
 import CourseCard from './CourseCard';
 import CourseDetailsSheet from './CourseDetailsSheet';
 import Icon from './Icon';
@@ -26,7 +24,6 @@ export default function PastPapersView({ initialCampus }: { initialCampus?: Supp
   const [searchQuery, setSearchQuery] = useState('');
   const [view, setView] = useState<'browse' | 'saved'>('browse');
   const [selectedCourse, setSelectedCourse] = useState<CourseGroup | null>(null);
-  const [modal, setModal] = useState<'contribute' | 'feedback' | null>(null);
   const [bookmarks, setBookmarks] = useState<string[]>([]);
   const [visibleCount, setVisibleCount] = useState(12);
   const [announcement, setAnnouncement] = useState('');
@@ -188,11 +185,9 @@ export default function PastPapersView({ initialCampus }: { initialCampus?: Supp
         {filteredCourses.length ? <><div className="course-grid">{filteredCourses.slice(0, visibleCount).map(course => <CourseCard key={`${course.semesterNum}:${course.course}`} course={course} isBookmarked={isSaved(course.course)} onOpen={openCourse} onToggleBookmark={toggleBookmark} />)}</div><div className="load-more">{visibleCount < filteredCourses.length && <button className="secondary-button" onClick={() => setVisibleCount(count => count + 12)}>Show more courses <Icon name="arrow" size={17} /></button>}</div></> : <div className="empty-state"><span className="empty-icon"><Icon name={view === 'saved' ? 'bookmark' : 'search'} size={28} /></span><h3>{view === 'saved' && !savedCount ? 'Keep your courses close.' : 'No courses found.'}</h3><p>{view === 'saved' && !savedCount ? 'Tap Save on a course to find it here next time.' : 'Try another course name, semester, or campus.'}</p><button className="primary-button" onClick={() => { resetFilters(); if (view === 'saved') setView('browse'); }}>{view === 'saved' ? 'Browse courses' : 'Clear filters'}</button></div>}
       </section>
     </main>
-    <footer className="container site-footer"><p>Made for the days before the exam.</p><nav aria-label="Community links"><Link href="/credits">Credits</Link><Link href="/motivation">Our motivation</Link><button onClick={() => setModal('feedback')}>Feedback</button><button onClick={() => setModal('contribute')}>Contribute papers</button></nav></footer>
+    <footer className="container site-footer"><p>Made for the days before the exam.</p><nav aria-label="Community links"><Link href="/credits">Credits</Link><Link href="/motivation">Our motivation</Link></nav></footer>
     <nav className={`mobile-nav ${navigationStyles.withQuestions}`} aria-label="Main navigation">{navigation}</nav>
     <span className="sr-only" role="status">{announcement}</span>
     {selectedCourse && <CourseDetailsSheet key={`${selectedCourse.campus}:${selectedCourse.course}`} course={selectedCourse} campusShortName={campusOptions.find(campus => campus.id === activeCampus)?.name || activeCampus} activeCampus={activeCampus} isBookmarked={isSaved(selectedCourse.course)} onClose={closeCourse} onToggleBookmark={toggleBookmark} />}
-    {modal === 'contribute' && <SubmitRepoModal isOpen onClose={() => setModal(null)} />}
-    {modal === 'feedback' && <FeedbackModal isOpen onClose={() => setModal(null)} />}
   </div>;
 }

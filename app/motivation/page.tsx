@@ -56,7 +56,7 @@ export default function MotivationPage() {
           <section aria-labelledby="community-story">
             <h2 id="community-story">A shared effort, across campuses</h2>
             <p>FastianHub supports Islamabad, Karachi, Lahore and Chiniot-Faisalabad (CFD). Those collections exist because students chose to share what helped them. We are grateful to the archive maintainers and contributors whose work makes these resources available.</p>
-            <p>You can meet them on our <Link href="/credits">Credits page</Link>, or use the contribution option on the homepage to suggest another collection. The aim is to keep useful material within reach as new students arrive and courses change.</p>
+            <p>You can meet them on our <Link href="/credits">Credits page</Link>. The aim is to keep useful material within reach as new students arrive and courses change.</p>
           </section>
           <section className="story-welcome" aria-labelledby="wondar-visitors">
             <h2 id="wondar-visitors">Looking for wondar.site past papers?</h2>

@@ -32,7 +32,10 @@ button:disabled { opacity: .6; cursor: wait; }
 .skip-link { position: fixed; top: -100px; left: 16px; z-index: 20; background: var(--accent); color: white; padding: 12px 20px; border-radius: 8px; }
 .skip-link:focus { top: 12px; }
 .container { width: min(100% - 40px, 1160px); margin-inline: auto; }
-.app-shell { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+/* Matches the fixed mobile nav: 8px + 48px + 8px padding plus its 1px top border. */
+.app-shell { padding-bottom: calc(65px + env(safe-area-inset-bottom)); }
+/* Pages without the mobile nav only need room for the device's safe area. */
+.app-shell:not(:has(.mobile-nav)) { padding-bottom: env(safe-area-inset-bottom); }
 .site-header { background: var(--page); border-bottom: 1px solid var(--line); }
 .header-inner { min-height: 78px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 750; letter-spacing: -.9px; line-height: 1.15; min-height: 48px; }
@@ -48,6 +51,8 @@ button:disabled { opacity: .6; cursor: wait; }
 .mobile-nav { position: fixed; bottom: 0; left: 0; right: 0; padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; z-index: 10; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; box-shadow: 0 -4px 20px #20302705; }
 .mobile-nav .nav-item { min-height: 48px; font-size: 12px; }
 .mobile-nav .dashboard-entry { min-height: 48px; font-size: 12px; }
+/* A label that wraps on very narrow phones still fits the 48px item, so the nav keeps the height reserved for it. */
+.mobile-nav > * { line-height: 1.2; }
 .hero { padding: 22px 0 18px; display: grid; gap: 16px; }
 .eyebrow { display: flex; align-items: center; gap: 7px; font-size: 9px; letter-spacing: 1.7px; font-weight: 600; color: var(--accent); }
 .eyebrow > span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
@@ -96,7 +101,8 @@ h1 em { color: var(--accent); font-weight: 400; }
 .save-button { position: relative; z-index: 1; min-height: 40px; padding: 5px 8px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 0; background: transparent; color: var(--ink-3); border-radius: 6px; font-size: 11.5px; font-weight: 500; white-space: nowrap; transition: color .15s, background .15s; }
 .save-button.is-saved { color: var(--accent); }
 .card-arrow { color: var(--ink-3); display: grid; place-items: center; height: 26px; width: 26px; margin-left: auto; transition: color .15s, transform .15s; }
-.load-more { text-align: center; padding: 28px 0 35px; }
+.load-more { text-align: center; padding: 24px 0 0; }
+.courses-section .load-more:empty { display: none; }
 .load-more p { font-size: 11px; color: var(--ink-2); margin-bottom: 12px; }
 .primary-button, .secondary-button, .text-button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; border-radius: 8px; padding: 10px 18px; font-size: 13px; font-weight: 550; }
 .primary-button { border: 1px solid var(--accent); background: var(--accent); color: white; }
@@ -111,9 +117,14 @@ h1 em { color: var(--accent); font-weight: 400; }
 .community-note h2 { font-size: 13px; font-weight: 550; letter-spacing: -.2px; color: var(--ink-2); }
 .community-note p { display: none; }
 .community-note .text-button { font-size: 12px; margin-left: auto; }
-.site-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding-top: 25px; padding-bottom: 24px; font-size: 11px; color: var(--ink-2); }
+.site-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding-top: 22px; padding-bottom: 8px; font-size: 11px; color: var(--ink-2); }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .site-footer a, .site-footer button { display: inline-flex; align-items: center; min-height: 44px; border: 0; background: none; padding: 0; font-size: 12px; color: var(--ink-2); }
+/* On phones the footer stacks under the centered Show more button, so it is centered as one group. */
+@media (max-width: 639px) {
+  .app-shell:not(.dashboard-page) .site-footer { flex-direction: column; justify-content: center; gap: 0; text-align: center; }
+  .app-shell:not(.dashboard-page) .site-footer nav { justify-content: center; }
+}
 /* Native dialogs provide focus containment, Escape, and an inert page behind them. */
 .dialog { border: 1px solid var(--line); background: var(--surface); color: var(--ink-1); padding: 0; max-height: 92dvh; width: calc(100% - 24px); max-width: 500px; border-radius: 18px; box-shadow: 0 24px 90px #132b2a26; }
 .dialog::backdrop { background: #152b2666; backdrop-filter: blur(3px); }
@@ -198,6 +209,8 @@ h1 em { color: var(--accent); font-weight: 400; }
   .story-copy p { font-size: 15px; }
 }
 .credits-grid { display: grid; gap: 16px; margin-bottom: 36px; }
+/* When the grid ends the page, the footer's own padding provides the space. */
+.credits-grid:last-child { margin-bottom: 0; }
 .credit-card { padding: 24px; background: white; border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
 .credit-card h2 { font-size: 19px; margin: 15px 0 8px; }
 .credit-card p { color: var(--ink-2); font-size: 13px; overflow-wrap: anywhere; }
@@ -222,7 +235,8 @@ h1 em { color: var(--accent); font-weight: 400; }
   .course-card-meta { margin-bottom: 2px; }
   .course-types { font-size: 12px; }
   .community-icon { display: block; }
-  .site-footer { padding-bottom: 30px; }
+  /* The 44px link row centers its text, so 9px puts the text about 24px from Show more and the page end. */
+  .site-footer { padding-block: 9px; }
   .course-dialog { width: calc(100% - 48px); margin: auto; border-radius: 18px; max-height: 88dvh; }
   .sheet-header { padding: 25px 28px 8px; }
   .sheet-summary { padding-inline: 28px; }

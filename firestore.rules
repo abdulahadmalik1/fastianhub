@@ -55,6 +55,16 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/questions/$(questionId)).data.createdAt == request.time;
       allow update, delete: if false;
     }
+    // One immutable, private response per anonymous browser ballot.
+    match /supportPollVotes/{ballot} {
+      allow create: if ballot.matches('^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
+        && request.resource.data.keys().hasAll(['choice', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['choice', 'createdAt'])
+        && request.resource.data.choice in ['Interested', 'No']
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
     // All other documents remain inaccessible to web/mobile clients by default.
     match /{document=**} {
       allow read, write: if false;
