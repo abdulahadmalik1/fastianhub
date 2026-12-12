@@ -7,6 +7,7 @@ import styles from './QABanner.module.css';
 const OPTIONS = ['Interested', 'No'] as const;
 const BALLOT_KEY = 'fastianhub_support_poll_v1';
 const DISMISSED_KEY = BALLOT_KEY + '_dismissed';
+const FORMSPREE_URL = 'https://formspree.io/f/mdeklpnp';
 type Phase = 'hidden' | 'open' | 'saving' | 'error' | 'thanks';
 
 async function submitVote(choice: typeof OPTIONS[number]) {
@@ -37,10 +38,35 @@ async function submitVote(choice: typeof OPTIONS[number]) {
     }),
     signal: AbortSignal.timeout(15000),
   });
-  if (response.ok) return;
-  // A retry after a lost acknowledgement can find the original ballot.
+  if (response.ok) {
+    const votedAt: unknown = (await response.json().catch(() => null))?.writeResults?.[0]?.transformResults?.[0]?.timestampValue;
+    notifyOwner(choice, typeof votedAt === 'string' ? votedAt : new Date().toISOString());
+    return;
+  }
+  // A retry after a lost acknowledgement can find the original ballot, which was already announced.
   if (response.status === 409 && (await response.json()).error?.status === 'ALREADY_EXISTS') return;
   throw new Error('Vote could not be saved.');
+}
+
+const PAKISTAN_TIME = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Karachi' });
+
+// Emails the owner through Formspree. The vote is already saved, so a failed notice never affects the voter.
+// The labels are written for the inbox, which also receives other FastianHub forms.
+function notifyOwner(choice: typeof OPTIONS[number], votedAt: string) {
+  fetch(FORMSPREE_URL, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      _subject: `FastianHub poll vote: ${choice} (Private 1:1 sessions)`,
+      'Form': 'FastianHub homepage poll: Private 1:1 sessions',
+      'Question': 'Should we introduce private 1:1 sessions?',
+      'Vote': choice,
+      'Voted at': `${PAKISTAN_TIME.format(new Date(votedAt))} (Pakistan time)`,
+      'Page': window.location.href,
+      'Stored in': 'Firestore collection supportPollVotes',
+    }),
+    keepalive: true,
+  }).catch(() => { /* Firestore keeps the vote either way. */ });
 }
 
 export default function QABanner() {
