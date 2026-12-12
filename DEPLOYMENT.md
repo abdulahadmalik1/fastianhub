@@ -41,7 +41,7 @@ The build refreshes the archive using the existing pipeline. If GitHub is unreac
 - Production is indexable by default. Leave `SITE_INDEXABLE` unset or set it to `true` on production. Set `SITE_INDEXABLE=false` on non-Vercel staging hosts. Development and Vercel previews are always non-indexable, including when the override is accidentally true.
 - These settings and verification tags are evaluated **at build time**. Rebuild after changing them; do not promote a preview-built artifact directly to production.
 - Optional: set `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` to your real verification tokens before building. DNS verification is also available; no invented tokens are included.
-- The host must allow the existing GitHub/raw.githubusercontent.com requests. Each new sessions-poll vote also sends an email notice through the existing Formspree endpoint; confirm it accepts submissions from the production domain.
+- The host must allow the existing GitHub/raw.githubusercontent.com requests.
 - Keep preview deployments behind host authentication when possible. `robots.txt` and `noindex` are search controls, not access controls.
 
 ## After the domain is live
