@@ -50,11 +50,13 @@ jobs:
           failed=false
           for repo in malikhacks/past-papers malikhacks/fsc-past-papers malikhacks/PastPaper-FAST-NUCES; do
             branch=$(gh api "repos/$repo" --jq .default_branch) || { echo "::warning::$repo: could not read the repo"; failed=true; continue; }
-            if result=$(gh api -X POST "repos/$repo/merge-upstream" -f branch="$branch" --jq .merge_type); then
+            if result=$(gh api -X POST "repos/$repo/merge-upstream" -f branch="$branch" --jq .merge_type 2>&1); then
               echo "$repo ($branch): $result"
               if [ "$result" != "none" ]; then changed=true; fi
             else
-              echo "::warning::$repo: sync failed (the copy may have its own changes that conflict)"
+              # GitHub's own reason, e.g. a missing token permission or a real conflict.
+              reason=$(echo "$result" | tr '\n' ' ' | cut -c1-300)
+              echo "::warning::$repo: sync failed - $reason"
               failed=true
             fi
           done
