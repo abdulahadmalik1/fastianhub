@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const ISLAMABAD_RAW_BASE = 'https://raw.githubusercontent.com/malikhacks/fsc-past-papers/main';
 const KARACHI_RAW_BASE = 'https://raw.githubusercontent.com/malikhacks/PastPaper-FAST-NUCES/main';
-const LAHORE_RAW_BASE = 'https://raw.githubusercontent.com/malikhacks/past-papers/main';
+const LAHORE_RAW_BASE = 'https://raw.githubusercontent.com/saleha-muzammil/Academic-Time-Machine/main';
 const CFD_RAW_BASE = 'https://raw.githubusercontent.com/malikhacks/FAST-NUCES-CFD/master';
 
 export async function GET(req: NextRequest) {

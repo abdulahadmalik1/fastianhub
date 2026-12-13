@@ -8,8 +8,8 @@ const ISLAMABAD_RAW_BASE = 'https://raw.githubusercontent.com/malikhacks/fsc-pas
 const KARACHI_REPO_TREE_URL = 'https://api.github.com/repos/malikhacks/PastPaper-FAST-NUCES/git/trees/main?recursive=1';
 const KARACHI_RAW_BASE = 'https://raw.githubusercontent.com/malikhacks/PastPaper-FAST-NUCES/main';
 
-const LAHORE_REPO_TREE_URL = 'https://api.github.com/repos/malikhacks/past-papers/git/trees/main?recursive=1';
-const LAHORE_RAW_BASE = 'https://raw.githubusercontent.com/malikhacks/past-papers/main';
+const LAHORE_REPO_TREE_URL = 'https://api.github.com/repos/saleha-muzammil/Academic-Time-Machine/git/trees/main?recursive=1';
+const LAHORE_RAW_BASE = 'https://raw.githubusercontent.com/saleha-muzammil/Academic-Time-Machine/main';
 
 const CFD_REPO_TREE_URL = 'https://api.github.com/repos/malikhacks/FAST-NUCES-CFD/git/trees/master?recursive=1';
 const CFD_RAW_BASE = 'https://raw.githubusercontent.com/malikhacks/FAST-NUCES-CFD/master';
@@ -677,7 +677,7 @@ function parseLahoreTree(tree) {
     id: 'lahore',
     name: 'FAST Lahore',
     shortName: 'Lahore',
-    repo: 'malikhacks/past-papers',
+    repo: 'saleha-muzammil/Academic-Time-Machine',
     rawBase: LAHORE_RAW_BASE,
     totalFiles: totalFilesIndexed,
     semesters: formattedSemesters,

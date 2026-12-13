@@ -1,6 +1,6 @@
 # Keeps FastianHub identical to the student repos it mirrors.
-# Every 6 hours: sync each malikhacks copy from its original repo, and if any
-# repo (including the CFD repo) changed, ask Vercel to rebuild the site.
+# Every 6 hours: sync the Islamabad and Karachi copies from their original repos,
+# watch the Lahore original and the CFD repo, and rebuild the site if anything changed.
 # Needs two repository secrets: PAPERS_SYNC_TOKEN and VERCEL_DEPLOY_HOOK.
 name: Sync past papers
 
@@ -48,7 +48,7 @@ jobs:
         run: |
           changed=false
           failed=false
-          for repo in malikhacks/past-papers malikhacks/fsc-past-papers malikhacks/PastPaper-FAST-NUCES; do
+          for repo in malikhacks/fsc-past-papers malikhacks/PastPaper-FAST-NUCES; do
             branch=$(gh api "repos/$repo" --jq .default_branch) || { echo "::warning::$repo: could not read the repo"; failed=true; continue; }
             if result=$(gh api -X POST "repos/$repo/merge-upstream" -f branch="$branch" --jq .merge_type 2>&1); then
               echo "$repo ($branch): $result"
@@ -61,11 +61,14 @@ jobs:
             fi
           done
 
-          # The CFD repo is not a copy: rebuild when it received new commits recently.
+          # These repos are read directly (Lahore from the original, CFD is our own):
+          # rebuild when either received new commits recently.
           since=$(date -u -d '7 hours ago' +%Y-%m-%dT%H:%M:%SZ)
-          recent=$(gh api "repos/malikhacks/FAST-NUCES-CFD/commits?since=$since&per_page=1" --jq length || echo 0)
-          echo "malikhacks/FAST-NUCES-CFD: $recent new commit(s) in the last 7 hours"
-          if [ "$recent" != "0" ]; then changed=true; fi
+          for repo in saleha-muzammil/Academic-Time-Machine malikhacks/FAST-NUCES-CFD; do
+            recent=$(gh api "repos/$repo/commits?since=$since&per_page=1" --jq length || echo 0)
+            echo "$repo: $recent new commit(s) in the last 7 hours"
+            if [ "$recent" != "0" ]; then changed=true; fi
+          done
 
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
           echo "failed=$failed" >> "$GITHUB_OUTPUT"
