@@ -7,43 +7,51 @@ import pastPapersData from '@/data/pastPapers.json';
 import CourseCard from './CourseCard';
 import CourseDetailsSheet from './CourseDetailsSheet';
 import Icon from './Icon';
+import FilterSelect from './FilterSelect';
 import UserCount from './UserCount';
 import QABanner from './QABanner';
 import DashboardLink from './DashboardLink';
 import { CampusId, CourseGroup, CampusMetadata, toCourseSlug } from '@/lib/papers';
 import { isVisiblePaperFile } from '@/lib/paper-visibility.mjs';
-import { campusOptions, type SupportedCampusId } from '@/lib/campuses';
+import { campusOptions, campusPreferenceKey, parseCampusPreference, saveCampusPreference, type SupportedCampusId } from '@/lib/campuses';
 import navigationStyles from './ArchiveNavigation.module.css';
 
 const campuses = pastPapersData.campuses as unknown as Record<CampusId, CampusMetadata>;
 
 export default function PastPapersView({ initialCampus }: { initialCampus?: SupportedCampusId }) {
   const router = useRouter();
-  const [activeCampus, setActiveCampus] = useState<CampusId>(initialCampus || 'islamabad');
+  const [selectedCampus, setActiveCampus] = useState<SupportedCampusId | undefined>(initialCampus);
+  const activeCampus = selectedCampus ?? 'islamabad';
   const [selectedFilter, setSelectedFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [view, setView] = useState<'browse' | 'saved'>('browse');
   const [selectedCourse, setSelectedCourse] = useState<CourseGroup | null>(null);
   const [bookmarks, setBookmarks] = useState<string[]>([]);
-  const [visibleCount, setVisibleCount] = useState(12);
   const [announcement, setAnnouncement] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    // Restore optional browser preferences after hydration.
+    if (initialCampus) return;
+    // Migrate preferences saved before the homepage could read a campus cookie.
+    let saved: SupportedCampusId | undefined;
+    try {
+      saved = parseCampusPreference(localStorage.getItem(campusPreferenceKey) || localStorage.getItem('fastiflex_past_papers_campus'));
+    } catch { /* Default to Islamabad when storage is unavailable. */ }
+    if (saved) saveCampusPreference(saved);
+    queueMicrotask(() => setActiveCampus(current => current ?? saved ?? 'islamabad'));
+  }, [initialCampus]);
+
+  useEffect(() => {
+    // A malformed bookmark list must never reset the campus.
     let frame: number | undefined;
     try {
-      const campus = localStorage.getItem('fastianhub_past_papers_campus') || localStorage.getItem('fastiflex_past_papers_campus');
-      const savedCampus = campus === 'central' ? 'lahore' : campus;
       const savedBookmarks = JSON.parse(localStorage.getItem('fastianhub_bookmarked_courses') || localStorage.getItem('fastiflex_bookmarked_courses') || '[]');
-      frame = requestAnimationFrame(() => {
-        // A search landing URL opens its campus; the homepage keeps restoring preferences.
-        if (!initialCampus && campusOptions.some(option => option.id === savedCampus)) setActiveCampus(savedCampus as CampusId);
-        if (Array.isArray(savedBookmarks)) setBookmarks(savedBookmarks.filter(value => typeof value === 'string'));
-      });
+      if (Array.isArray(savedBookmarks)) {
+        frame = requestAnimationFrame(() => setBookmarks(savedBookmarks.filter(value => typeof value === 'string')));
+      }
     } catch { /* Browsing remains available without local storage. */ }
     return () => { if (frame !== undefined) cancelAnimationFrame(frame); };
-  }, [initialCampus]);
+  }, []);
 
   const allCourses = useMemo(() => {
     const campus = campuses[activeCampus];
@@ -57,7 +65,7 @@ export default function PastPapersView({ initialCampus }: { initialCampus?: Supp
     for (const group of campus.outlines || []) {
       for (const course of group.courses) {
         const files = course.files.filter(isVisiblePaperFile);
-        if (files.length) courses.push({ course: `${course.course} (${group.group})`, semesterLabel: `Outlines · ${group.group}`, semesterNum: 'outlines', fileCount: files.length, files, campus: activeCampus });
+        if (files.length) courses.push({ course: `${course.course} (${group.group})`, outlineFolder: course.course, semesterLabel: `Outlines · ${group.group}`, semesterNum: 'outlines', fileCount: files.length, files, campus: activeCampus });
       }
     }
     return courses;
@@ -80,17 +88,17 @@ export default function PastPapersView({ initialCampus }: { initialCampus?: Supp
     try { localStorage.setItem('fastianhub_bookmarked_courses', JSON.stringify(next)); } catch { /* Keep this session's bookmarks. */ }
   };
   const switchView = (next: 'browse' | 'saved') => {
-    setView(next); setSearchQuery(''); setSelectedFilter('all'); setVisibleCount(12);
+    setView(next); setSearchQuery(''); setSelectedFilter('all');
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
-  const resetFilters = () => { setSearchQuery(''); setSelectedFilter('all'); setVisibleCount(12); };
+  const resetFilters = () => { setSearchQuery(''); setSelectedFilter('all'); };
   const handleCampusChange = (campus: CampusId) => {
     const target = campusOptions.find(opt => opt.id === campus);
     if (!target) return;
-    setActiveCampus(campus);
+    setActiveCampus(target.id);
     resetFilters();
     setSelectedCourse(null);
-    try { localStorage.setItem('fastianhub_past_papers_campus', campus); } catch { /* Campus changes still work. */ }
+    saveCampusPreference(target.id);
     router.push(`/campus/${target.slug}`, { scroll: false });
   };
 
@@ -147,46 +155,54 @@ export default function PastPapersView({ initialCampus }: { initialCampus?: Supp
     } catch { /* Deep linking is client-only */ }
     return () => { if (frame !== undefined) cancelAnimationFrame(frame); };
   }, [allCourses]);
-  const navigation = <>
-    <button className={view === 'saved' ? 'nav-item active' : 'nav-item'} aria-current={view === 'saved' ? 'page' : undefined} onClick={() => switchView('saved')}><Icon name="bookmark" size={18} />Saved courses{savedCount > 0 && <span className="nav-count">{savedCount}</span>}</button>
-    <DashboardLink />
-    <Link href="/qa" className="nav-item">Q&amp;A</Link>
+  const navigation = (mobile = false) => <>
+    <button className={view === 'saved' ? 'nav-item active' : 'nav-item'} aria-current={view === 'saved' ? 'page' : undefined} onClick={() => switchView('saved')}>
+      <Icon name="bookmark" size={18} filled={mobile && view === 'saved'} />
+      {mobile ? 'Saved' : 'Saved courses'}
+      {savedCount > 0 && <span className="nav-count">{savedCount}</span>}
+    </button>
+    <DashboardLink mobile={mobile} />
+    <Link href="/qa" className="nav-item">{mobile && <Icon name="message" size={18} />}Q&amp;A</Link>
   </>;
 
   return <div className="app-shell">
     <a className="skip-link" href="#browse">Skip to courses</a>
     <header className="site-header"><div className="container header-inner">
       <Link href="/" className="brand" aria-label="FastianHub home"><span className="brand-mark"><Icon name="book" size={22} /></span><span>Fastian<span className="brand-light">Hub</span><small>THE STUDENT ARCHIVE</small></span></Link>
-      <nav className="desktop-nav" aria-label="Main navigation">{navigation}</nav>
+      <nav className="desktop-nav" aria-label="Main navigation">{navigation()}</nav>
     </div></header>
     <QABanner />
-    <main className="container" id="browse">
+    <main className="container" id="browse" data-campus-pending={selectedCampus ? undefined : true}>
       <section className="hero" aria-labelledby="page-title">
         <div><h1 id="page-title">{view === 'saved' ? <>Your courses.<br /><em>Right here.</em></> : <>Less searching.<br /><em>More studying.</em></>}</h1></div>
         <div className="hero-aside"><UserCount /></div>
       </section>
       <section className="browse-controls" aria-label="Find courses">
         <div className="search-filter-row">
-          <div className="search-wrap"><Icon name="search" size={22} /><input ref={searchRef} id="past-papers-search-input" type="search" className="search-input" value={searchQuery} onChange={event => { setSearchQuery(event.target.value); setVisibleCount(12); }} placeholder="Search a course or paper…" aria-label="Search courses and papers" />{searchQuery && <button className="icon-btn" onClick={() => { setSearchQuery(''); searchRef.current?.focus(); }} aria-label="Clear search"><Icon name="close" size={18} /></button>}</div>
+          <div className="search-wrap"><Icon name="search" size={22} /><input ref={searchRef} id="past-papers-search-input" type="search" className="search-input" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder="Search a course or paper…" aria-label="Search courses and papers" />{searchQuery && <button className="icon-btn" onClick={() => { setSearchQuery(''); searchRef.current?.focus(); }} aria-label="Clear search"><Icon name="close" size={18} /></button>}</div>
           <div className="select-filters">
-            <label className="select-field campus-field"><span>Campus</span><select aria-label="Campus" value={activeCampus} onChange={event => handleCampusChange(event.target.value as CampusId)}>{campusOptions.map(campus => <option value={campus.id} key={campus.id}>{campus.name}</option>)}</select></label>
-            <label className="select-field mobile-semester"><span>Semester</span><select aria-label="Semester" value={selectedFilter} onChange={event => { setSelectedFilter(event.target.value); setVisibleCount(12); }}>{semesterOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+            <label className="select-field campus-field"><span>Campus</span><FilterSelect aria-label="Campus" value={activeCampus} onChange={event => handleCampusChange(event.target.value as CampusId)}>{campusOptions.map(campus => <option value={campus.id} key={campus.id}>{campus.name}</option>)}</FilterSelect></label>
+            <label className="select-field mobile-semester"><span>Semester</span><FilterSelect aria-label="Semester" value={selectedFilter} onChange={event => setSelectedFilter(event.target.value)}>{semesterOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</FilterSelect></label>
           </div>
         </div>
-        <div className="semester-filters" role="group" aria-label="Semester filter">{semesterOptions.map(option => <button key={option.value} className={`filter-chip${selectedFilter === option.value ? ' active' : ''}`} aria-pressed={selectedFilter === option.value} onClick={() => { setSelectedFilter(option.value); setVisibleCount(12); }}>{option.value === 'all' ? 'All' : option.label.replace('Semester', 'Sem')}</button>)}</div>
+        <div className="archive-actions">
+          <div className="semester-filters" role="group" aria-label="Semester filter">{semesterOptions.map(option => <button key={option.value} className={`filter-chip${selectedFilter === option.value ? ' active' : ''}`} aria-pressed={selectedFilter === option.value} onClick={() => setSelectedFilter(option.value)}>{option.value === 'all' ? 'All' : option.label.replace('Semester', 'Sem')}</button>)}</div>
+          {(view === 'saved' || searchQuery || selectedFilter !== 'all') && <div className="courses-toolbar">
+            {(searchQuery || selectedFilter !== 'all') && <button className="text-button" onClick={resetFilters}>Clear filters</button>}
+            {view === 'saved' && <button className="text-button back-to-courses" onClick={() => switchView('browse')}>
+              <Icon name="arrow" size={16} /> Back to all courses
+            </button>}
+          </div>}
+        </div>
       </section>
       <section className="courses-section" aria-labelledby="courses-title">
         <h2 id="courses-title" className="sr-only">{view === 'saved' ? 'Saved courses' : selectedFilter === 'all' ? 'Explore courses' : selectedFilter === 'outlines' ? 'Course outlines' : `Semester ${selectedFilter}`}</h2>
         <p className="sr-only" aria-live="polite">{filteredCourses.length} {filteredCourses.length === 1 ? 'course' : 'courses'}{searchQuery ? ` matching “${searchQuery}”` : ''}</p>
-        {(view === 'saved' || searchQuery || selectedFilter !== 'all') && <div className="courses-toolbar">
-          {view === 'saved' && <button className="text-button back-to-courses" onClick={() => switchView('browse')}>Back to all courses</button>}
-          {(searchQuery || selectedFilter !== 'all') && <button className="text-button" onClick={resetFilters}>Clear filters</button>}
-        </div>}
-        {filteredCourses.length ? <><div className="course-grid">{filteredCourses.slice(0, visibleCount).map(course => <CourseCard key={`${course.semesterNum}:${course.course}`} course={course} isBookmarked={isSaved(course.course)} onOpen={openCourse} onToggleBookmark={toggleBookmark} />)}</div><div className="load-more">{visibleCount < filteredCourses.length && <button className="secondary-button" onClick={() => setVisibleCount(count => count + 12)}>Show more courses <Icon name="arrow" size={17} /></button>}</div></> : <div className="empty-state"><span className="empty-icon"><Icon name={view === 'saved' ? 'bookmark' : 'search'} size={28} /></span><h3>{view === 'saved' && !savedCount ? 'Keep your courses close.' : 'No courses found.'}</h3><p>{view === 'saved' && !savedCount ? 'Tap Save on a course to find it here next time.' : 'Try another course name, semester, or campus.'}</p><button className="primary-button" onClick={() => { resetFilters(); if (view === 'saved') setView('browse'); }}>{view === 'saved' ? 'Browse courses' : 'Clear filters'}</button></div>}
+        {filteredCourses.length ? <div className="course-grid">{filteredCourses.map(course => <CourseCard key={`${course.semesterNum}:${course.course}`} course={course} isBookmarked={isSaved(course.course)} onOpen={openCourse} onToggleBookmark={toggleBookmark} />)}</div> : <div className="empty-state"><span className="empty-icon"><Icon name={view === 'saved' ? 'bookmark' : 'search'} size={28} /></span><h3>{view === 'saved' && !savedCount ? 'Keep your courses close.' : 'No courses found.'}</h3><p>{view === 'saved' && !savedCount ? 'Tap Save on a course to find it here next time.' : 'Try another course name, semester, or campus.'}</p><button className="primary-button" onClick={() => { resetFilters(); if (view === 'saved') setView('browse'); }}>{view === 'saved' ? 'Browse courses' : 'Clear filters'}</button></div>}
       </section>
     </main>
-    <footer className="container site-footer"><p>Made for the days before the exam.</p><nav aria-label="Community links"><Link href="/credits">Credits</Link><Link href="/motivation">Our motivation</Link></nav></footer>
-    <nav className={`mobile-nav ${navigationStyles.withQuestions}`} aria-label="Main navigation">{navigation}</nav>
+    <footer className="container site-footer"><nav aria-label="Community links"><Link href="/credits">Credits</Link><Link href="/motivation">Our motivation</Link></nav></footer>
+    <nav className={`mobile-nav ${navigationStyles.withQuestions}`} aria-label="Main navigation">{navigation(true)}</nav>
     <span className="sr-only" role="status">{announcement}</span>
     {selectedCourse && <CourseDetailsSheet key={`${selectedCourse.campus}:${selectedCourse.course}`} course={selectedCourse} campusShortName={campusOptions.find(campus => campus.id === activeCampus)?.name || activeCampus} activeCampus={activeCampus} isBookmarked={isSaved(selectedCourse.course)} onClose={closeCourse} onToggleBookmark={toggleBookmark} />}
   </div>;

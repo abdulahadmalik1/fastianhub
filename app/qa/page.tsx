@@ -70,31 +70,31 @@ export default async function QAPage() {
       </header>
 
       <main id="qa" className={`container ${styles.main}`}>
-        {/* ── Intro ─────────────────────────────────── */}
-        <section className={styles.intro} aria-labelledby="qa-title">
-          <p className="eyebrow"><span /> THE STUDENT Q&amp;A</p>
-          <h1 id="qa-title">FAST-NUCES Q&amp;A.<br /><em>We&apos;ve got you.</em></h1>
-          <p className={styles.lead}>Answers about GPA, attendance, Programming Fundamentals, sessional exams and student life at FAST.</p>
-          <div className={styles.guarantee}>
-            <span className={styles.guaranteeDot} />
-            Student questions · answers curated by FastianHub
-          </div>
-        </section>
+        <div className={styles.questionPanel}>
+          {/* ── Intro ─────────────────────────────────── */}
+          <section className={styles.intro} aria-labelledby="qa-title">
+            <p className="eyebrow"><span /> THE STUDENT Q&amp;A</p>
+            <h1 id="qa-title">FAST-NUCES Q&amp;A.<br /><em>We&apos;ve got you.</em></h1>
+            <p className={styles.lead}>Answers about GPA, attendance, Programming Fundamentals, sessional exams and student life at FAST.</p>
+            <div className={styles.guarantee}>
+              <span className={styles.guaranteeDot} />
+              Student questions · answers curated by FastianHub
+            </div>
+          </section>
 
-        {/* ── Ask form (client component — interactive) ── */}
-        <QAForm />
+          {/* ── Ask form (client component — interactive) ── */}
+          <QAForm />
 
-        <a href="#answered-questions" className={styles.browseQuestions}>
-          Browse questions &amp; answers
-          <span aria-hidden="true"><Icon name="arrow" size={15} /></span>
-        </a>
-
+          <a href="#answered-questions" className={styles.browseQuestions}>
+            Browse questions &amp; answers
+            <span aria-hidden="true"><Icon name="arrow" size={15} /></span>
+          </a>
+        </div>
         {/* ── Fresh server HTML for crawlers, live updates for open tabs ── */}
         <QAThreadList initialQuestions={questions.map(({ id, question, createdAt }) => ({ id, question, createdAt }))} />
       </main>
 
       <footer className={`container site-footer ${styles.footer}`}>
-        <p>By Fastians, for Fastians.</p>
         <Link href="/" prefetch={false}>Back to past papers <Icon name="arrow" size={15} /></Link>
       </footer>
     </div>

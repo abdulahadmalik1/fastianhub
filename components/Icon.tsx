@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-export type IconName = 'book' | 'bookmark' | 'search' | 'arrow' | 'close' | 'pin' | 'file' | 'download' | 'external' | 'check' | 'heart' | 'message' | 'chevron';
+export type IconName = 'book' | 'bookmark' | 'search' | 'arrow' | 'close' | 'pin' | 'file' | 'download' | 'external' | 'check' | 'heart' | 'message' | 'chevron' | 'dashboard';
 const paths: Record<IconName, ReactNode> = {
+  dashboard: <>{[3, 14].map(x => [3, 14].map(y => <rect key={`${x}-${y}`} x={x} y={y} width="7" height="7" rx="1.5" />))}</>,
   message: <path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 3V6a2 2 0 0 1 2-2Z" />,
   chevron: <path d="m7 10 5 5 5-5" />,
   book: <><path d="M12 6c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z" /><path d="M12 6v15M6 9h3M15 9h3" /></>,

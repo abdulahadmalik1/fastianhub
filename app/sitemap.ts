@@ -3,6 +3,7 @@ import { campusOptions } from '@/lib/campuses';
 import { isSiteIndexable, SITE_URL } from '@/lib/site-config';
 import { getAnsweredQuestions } from '@/lib/qa-server';
 import { qaPath } from '@/lib/qa-content';
+import { getCourses } from '@/lib/courses';
 
 // Keep the existing entries, but include newly published Q&A pages immediately.
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: new URL(path, SITE_URL).href,
   }));
 
+  // ── Course pages ─────────────────────────────────────────────────────────────
+  // Only courses with enough exam papers are indexable; thin ones stay out.
+  // No lastmod: the archive is rebuilt on every deploy, so its date would not
+  // show when a course really changed, and Google ignores inaccurate dates.
+  const courseEntries: MetadataRoute.Sitemap = getCourses()
+    .filter(course => course.indexable)
+    .map(course => ({ url: new URL(`/courses/${course.slug}`, SITE_URL).href }));
+
   // ── Q&A section ──────────────────────────────────────────────────────────────
   // Only answered questions are indexable; unanswered drafts are excluded.
   const answeredQuestions = await getAnsweredQuestions();
@@ -37,5 +46,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
-  return [...staticEntries, ...qaEntries];
+  return [...staticEntries, ...courseEntries, ...qaEntries];
 }

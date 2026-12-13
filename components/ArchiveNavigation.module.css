@@ -1,4 +1,33 @@
 @media (max-width: 639px) {
-  .withQuestions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 4px; }
-  .withQuestions > * { padding-inline: 8px; gap: 6px; }
+  .withQuestions:global(.mobile-nav) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    padding-inline: clamp(16px, 6vw, 28px);
+    box-shadow: none;
+  }
+  .withQuestions:global(.mobile-nav) > :is(a, button) {
+    position: relative;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .withQuestions:global(.mobile-nav) > :is(:hover, :focus-visible, [aria-current], :has(:global(.nav-count))) {
+    color: var(--accent);
+  }
+  .withQuestions :global(.nav-count) {
+    position: absolute;
+    top: 0;
+    left: calc(50% + 8px);
+    min-width: 16px;
+    padding: 2px 4px;
+    font-size: 10px;
+    border-radius: 10px;
+    text-align: center;
+  }
 }

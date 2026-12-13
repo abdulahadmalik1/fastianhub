@@ -72,6 +72,6 @@ export default function StudentDashboard() {
         <div className="dashboard-welcome-copy"><h2 id="dashboard-welcome-title">Your FAST study resources, together.</h2><p>Sign in to save courses and find FAST NUCES past papers, quizzes, and notes in one place on any device.</p><button className="google-signin" disabled={busy} onClick={() => void accountAction(signInToDashboard)}><GoogleMark />{busy ? 'Opening Google…' : 'Continue with Google'}</button><p className="dashboard-fine-print">New here? Your account is created when you sign in.</p><p className="dashboard-fine-print">We use your Google name and email to sign you in and store your chosen course list.</p></div>
       </section> : account.loaded ? <DashboardWorkspace key={account.user.uid} selectedIds={account.ids} onSave={(original, draft) => saveDashboardCourses(account.user!.uid, original, draft)} /> : !account.error && <DashboardLoading />}
     </main>
-    <footer className="container site-footer"><p>Made for the days before the exam.</p><Link href="/">Browse FAST NUCES past papers <Icon name="arrow" size={15} /></Link></footer>
+    <footer className="container site-footer"><Link href="/">Browse FAST NUCES past papers <Icon name="arrow" size={15} /></Link></footer>
   </div>;
 }

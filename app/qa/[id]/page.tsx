@@ -238,8 +238,7 @@ export default async function AnswerPage({
         </article>
       </main>
 
-      <footer className="container site-footer">
-        <p>By Fastians, for Fastians.</p>
+      <footer className={`container site-footer ${styles.footer}`}>
         <Link href="/" prefetch={false}>Back to past papers <Icon name="arrow" size={15} /></Link>
       </footer>
     </div>

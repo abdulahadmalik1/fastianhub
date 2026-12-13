@@ -5,6 +5,7 @@ import { campusOptions } from '@/lib/campuses';
 import { MAX_DASHBOARD_COURSES, groupDashboardCourses, type DashboardCourse } from '@/lib/dashboard-data';
 import { dashboardError } from '@/lib/dashboard-account';
 import Icon from './Icon';
+import FilterSelect from './FilterSelect';
 import Modal from './Modal';
 
 export default function DashboardCoursePicker({ catalog, selectedIds, onClose, onSave }: {
@@ -33,7 +34,7 @@ export default function DashboardCoursePicker({ catalog, selectedIds, onClose, o
   return <Modal labelledBy="course-picker-title" onClose={onClose} className="course-dialog dashboard-picker" dismissible={!busy}>
     <header className="sheet-header"><div><h2 id="course-picker-title">Choose your courses</h2></div><button className="close-button" disabled={busy} onClick={onClose} aria-label="Close course picker"><Icon name="close" size={18} /></button></header>
     <div className="dashboard-picker-intro"><p>Select your courses, then save.</p></div>
-    <div className="dashboard-picker-controls"><div className="search-wrap"><Icon name="search" size={19} /><input className="search-input" type="search" autoFocus aria-label="Find a course to add" placeholder="Find a course…" value={query} onChange={event => setQuery(event.target.value)} /></div><label className="select-field"><span>Campus</span><select aria-label="Choose campus" value={campus} onChange={event => setCampus(event.target.value)}><option value="all">All campuses</option>{campusOptions.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}</select></label></div>
+    <div className="dashboard-picker-controls"><div className="search-wrap"><Icon name="search" size={19} /><input className="search-input" type="search" autoFocus aria-label="Find a course to add" placeholder="Find a course…" value={query} onChange={event => setQuery(event.target.value)} /></div><label className="select-field"><span>Campus</span><FilterSelect aria-label="Choose campus" value={campus} onChange={event => setCampus(event.target.value)}><option value="all">All campuses</option>{campusOptions.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}</FilterSelect></label></div>
     <div className="sheet-body dashboard-picker-list" aria-busy={busy}><div key={`${campus}:${query}`} className="dashboard-picker-options">{courses.map(group => {
       const ids = group.courses.map(course => course.id);
       const checked = ids.every(id => draft.includes(id));

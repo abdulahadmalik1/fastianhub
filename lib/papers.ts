@@ -17,6 +17,7 @@ export interface PaperFile {
 
 export interface CourseGroup {
   course: string;
+  outlineFolder?: string;
   semesterLabel: string;
   semesterNum: number | 'outlines';
   fileCount: number;

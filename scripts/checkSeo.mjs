@@ -52,7 +52,9 @@ for (const path of routes) {
   const schemas = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
   if (path !== '/credits' && path !== '/motivation') {
     assert.equal(schemas.find(schema => schema['@type'] === 'CollectionPage')?.url, canonical);
-    assert.equal([...html.matchAll(/<article class="course-card">/g)].length, 12, `Prerendered courses: ${path}`);
+    // Every course card is server-rendered and links to its own course page.
+    assert.ok([...html.matchAll(/<article class="course-card">/g)].length >= 12, `Prerendered courses: ${path}`);
+    assert.ok([...html.matchAll(/href="\/courses\/[a-z0-9-]+"/g)].length >= 12, `Crawlable course links: ${path}`);
   }
   if (path === '/') assert.equal(schemas.find(schema => schema['@type'] === 'WebSite')?.name, 'FastianHub');
   if (path === '/') assert.ok(html.includes('href="/motivation"'), 'Crawlable footer link to our motivation');
@@ -77,8 +79,53 @@ assert.equal(sitemapResponse.status, 200);
 assert.ok(sitemapResponse.headers.get('content-type')?.includes('xml'));
 const sitemap = await sitemapResponse.text();
 const locations = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => decode(match[1]));
-assert.deepEqual(locations.sort(), (indexable ? routes.map(path => new URL(path, SITE_URL).href) : []).sort());
-assert.ok(!sitemap.includes('<lastmod>'), 'Do not invent modification dates');
+const courseLocations = locations.filter(location => new URL(location).pathname.startsWith('/courses/'));
+if (indexable) {
+  for (const path of routes) assert.ok(locations.includes(new URL(path, SITE_URL).href), `Sitemap keeps ${path}`);
+  assert.ok(courseLocations.length >= 50, 'Sitemap lists the course pages');
+} else assert.deepEqual(locations, []);
+assert.ok(!sitemap.match(/<url>\s*<loc>[^<]*\/courses\/[^<]*<\/loc>\s*<lastmod>/), 'Do not invent course modification dates');
+
+// Course pages: unique search titles, clean canonicals, one H1, crawlable paper
+// titles, nofollow file links and noindex for thin pages left out of the sitemap.
+const coursePaths = ['/courses/object-oriented-programming', '/courses/programming-fundamentals', '/courses/data-structures', '/courses/computer-organization-and-assembly-language', '/courses/english-composition-and-comprehension'];
+const thinCourse = '/courses/agentic-ai';
+const courseTitles = new Set();
+for (const path of [...coursePaths, thinCourse]) {
+  const response = await request(path);
+  assert.equal(response.status, 200, path);
+  const html = await response.text();
+  const head = html.split('</head>')[0];
+  const meta = tags(head, 'meta');
+  const canonical = new URL(path, SITE_URL).href;
+  assert.deepEqual(tags(head, 'link').filter(tag => tag.rel === 'canonical').map(tag => tag.href), [canonical], `Canonical: ${path}`);
+  const title = decode(head.match(/<title>(.*?)<\/title>/)?.[1] || '');
+  assert.ok(/Past Papers FAST NUCES/.test(title) && title.length <= 70, `Course title: ${path} → ${title}`);
+  courseTitles.add(title);
+  const description = meta.find(tag => tag.name === 'description')?.content || '';
+  assert.ok(description.includes('past papers from FAST NUCES'), `Course description: ${path}`);
+  assert.equal(meta.find(tag => tag.property === 'og:title')?.content, title);
+  const h1s = [...html.matchAll(/<h1\b[^>]*>(.*?)<\/h1>/g)].map(match => decode(match[1].replace(/<[^>]+>/g, '')));
+  assert.equal(h1s.length, 1, `One H1: ${path}`);
+  assert.ok(h1s[0].endsWith(' past papers'), `H1 names the page: ${path}`);
+  const schemas = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  const page = schemas.find(schema => schema['@type'] === 'CollectionPage');
+  assert.equal(page?.url, canonical);
+  assert.equal(page?.about?.['@type'], 'Course');
+  assert.equal(schemas.find(schema => schema['@type'] === 'BreadcrumbList')?.itemListElement.at(-1).item, canonical);
+  const fileLinks = tags(html, 'a').filter(link => link.href?.startsWith('/api/papers'));
+  assert.ok(fileLinks.length >= 3, `Server-rendered papers: ${path}`);
+  assert.ok(fileLinks.every(link => link.rel?.split(' ').includes('nofollow')), `File links are nofollow: ${path}`);
+  const robots = meta.find(tag => tag.name === 'robots')?.content || '';
+  const thin = path === thinCourse;
+  assert.equal(robots.includes('noindex'), thin || !indexable, `Robots: ${path}`);
+  if (indexable) assert.equal(courseLocations.includes(canonical), !thin, `Sitemap entry: ${path}`);
+  if (!thin) assert.ok(tags(html, 'a').some(link => link.href?.startsWith('/courses/') && link.href !== path), `Links to related courses: ${path}`);
+}
+assert.equal(courseTitles.size, coursePaths.length + 1, 'Unique course titles');
+const missingCourse = await request('/courses/not-a-course');
+assert.equal(missingCourse.status, 404);
+console.log(`PASS ${coursePaths.length + 1} course pages: titles, canonicals, H1, structured data, links and indexing`);
 
 const robotsResponse = await request('/robots.txt');
 assert.equal(robotsResponse.status, 200);
