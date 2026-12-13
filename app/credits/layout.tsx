@@ -1,8 +1,8 @@
 import { pageMetadata } from '@/lib/seo';
 
 export const metadata = pageMetadata(
-  'Past Paper Archive Contributors & Credits | FastianHub',
-  'Meet the student contributors behind FAST NUCES past paper archives for Islamabad, Karachi, Lahore and Chiniot-Faisalabad on FastianHub.',
+  'Academic Time Machine & FAST Past Paper Repos, Synced | FastianHub',
+  'FastianHub stays synced with Academic Time Machine and other FAST past paper repos. Browse papers by campus and visit the original student collections.',
   '/credits',
 );
 

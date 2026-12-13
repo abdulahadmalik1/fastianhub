@@ -251,10 +251,20 @@ h1 em { color: var(--accent); font-weight: 400; }
 .credits-grid { display: grid; gap: 16px; margin-bottom: 36px; }
 /* When the grid ends the page, the footer's own padding provides the space. */
 .credits-grid:last-child { margin-bottom: 0; }
-.credit-card { padding: 24px; background: white; border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
-.credit-card h2 { font-size: 19px; margin: 15px 0 8px; }
+.credit-card { display: flex; flex-direction: column; padding: 22px 24px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+.credit-meta, .credit-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.credit-meta .course-icon { gap: 8px; opacity: 1; font-size: 12px; font-weight: 550; }
+.credit-sync { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 20px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 550; }
+.credit-card h2 { font-size: 19px; margin: 16px 0 4px; overflow-wrap: anywhere; }
 .credit-card p { color: var(--ink-2); font-size: 13px; overflow-wrap: anywhere; }
-.credit-card .text-button { margin-top: 12px; }
+.credit-card p + p { margin-top: 4px; font-variant-numeric: tabular-nums; }
+.credit-actions { margin-top: auto; padding-top: 12px; }
+.credit-actions .text-button { gap: 6px; }
+.credit-actions a[target="_blank"] { color: var(--ink-2); font-weight: 450; }
+@media (max-width: 800px) {
+  .credit-card { padding: 18px 16px 10px; }
+  .credit-actions .text-button { font-size: 12px; }
+}
 @media (min-width: 480px) { .sheet-controls { grid-template-columns: minmax(0,1fr) 175px; } }
 @media (min-width: 640px) {
   .container { width: min(100% - 64px, 1160px); }
