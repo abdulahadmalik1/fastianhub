@@ -17,6 +17,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/dashboard',
     '/credits',
     '/motivation',
+    '/gpa-calculator',
+    '/fast-grading-system',
     ...campusOptions.map(campus => `/campus/${campus.slug}`),
   ];
 

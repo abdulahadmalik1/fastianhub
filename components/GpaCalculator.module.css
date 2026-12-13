@@ -1,0 +1,446 @@
+.calculator {
+  --control-line: #d4d7d3;
+  --inset: clamp(16px, 3vw, 24px);
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 4px 16px #20302705;
+}
+.calculator :is(input, select, button, summary) {
+  scroll-margin-block: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.calculator :is(input, select, button, summary):focus { outline: none; }
+.calculator :is(button, summary, select):focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.remove:focus-visible svg { stroke-width: 3; }
+.check:has(input:focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 17px 17px 0 0;
+  overflow: hidden;
+}
+.tab, .tabActive {
+  min-height: 52px;
+  padding: 10px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 550;
+}
+.tabActive {
+  color: var(--ink-1);
+  font-weight: 620;
+}
+.tabActive::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  vertical-align: .15em;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: var(--inset);
+}
+.panel > * { min-width: 0; }
+.panelTitle { font-size: 16px; font-weight: 620; letter-spacing: -.025em; }
+.panelTitle:not(:first-child) { margin-top: 6px; }
+.hint, .warning { font-size: 12px; line-height: 1.6; color: var(--ink-2); }
+.fields + .hint { margin-top: -6px; }
+.hint :global(.text-button), .thisTerm :global(.text-button) {
+  padding: 0;
+  min-height: 0;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-align: left;
+}
+.warning { color: #a13225; }
+
+/* Course search and the optional study plan */
+.searchArea { position: relative; }
+.searchArea :global(.search-wrap) {
+  gap: 8px;
+  padding-inline: 12px;
+  border-color: var(--control-line);
+  min-height: 46px;
+  border-radius: 10px;
+}
+.searchArea :global(.search-input) { padding: 0; min-height: 44px; text-overflow: ellipsis; }
+.searchArea :global(.search-wrap):focus-within {
+  border-color: var(--control-line);
+  box-shadow: none;
+}
+.searchArea input::placeholder { font-size: 14px; }
+.suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  z-index: 5;
+  max-height: min(42dvh, 280px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-line) transparent;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  border: 1px solid var(--control-line);
+  border-radius: 12px;
+  padding: 5px;
+  margin: 6px 0 0;
+  list-style: none;
+  box-shadow: 0 6px 18px #13292210;
+}
+.suggestion, .suggestionActive { display: flex; align-items: center; gap: 4px; border-radius: 8px; }
+.suggestionActive { background: #f5f5f5; }
+.suggestionMain {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  gap: 8px;
+  padding: 9px 10px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.suggestionMain small { white-space: nowrap; color: var(--ink-2); font-size: 12px; font-weight: 400; }
+.calculator summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  list-style: none;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 550;
+}
+.calculator summary::-webkit-details-marker { display: none; }
+.calculator details[open] > summary svg:last-child { transform: rotate(180deg); }
+.moreCourses { margin-block: -6px; }
+.moreCourses summary { justify-content: center; }
+.moreCourses:not([open]) summary span:nth-child(2),
+.moreCourses[open] summary span:first-child { display: none; }
+.moreCourses[open] .rows { margin-block: 8px 6px; }
+/* The semester picker expands beneath both actions. */
+.quickActions {
+  --action-gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--action-gap);
+  align-items: start;
+}
+.quickActions details { grid-area: 1 / 1 / 2 / -1; min-width: 0; }
+.addCourse, .quickActions summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 4px;
+  min-height: 46px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  border-radius: 9px;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--control-line);
+}
+.addCourse {
+  grid-area: 1 / 1;
+  z-index: 1;
+}
+.addCourse span { font-size: 19px; line-height: 1; font-weight: 400; }
+.quickActions summary {
+  margin-left: calc((100% + var(--action-gap)) / 2);
+}
+.quickActions details:not([open]) summary span:last-child,
+.quickActions details[open] summary span:first-child { display: none; }
+.planPicker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.planPicker .field { font-size: 13px; line-height: 20px; }
+.planPicker .grade select { color: var(--ink-1); font-weight: 400; }
+.planPicker :global(.primary-button) { min-height: 46px; border-radius: 9px; }
+.listFooter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.listFooter:has(.result) { justify-content: space-between; }
+.listFooter .result:only-child { margin-inline: auto; }
+.listFooter :global(.text-button) {
+  margin-block: -8px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+/* Course rows */
+.rows, .repeats ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas: "name name" "hours grade";
+  align-items: start;
+  gap: 12px 10px;
+  min-width: 0;
+  position: relative;
+}
+/* Match the compact starter layout before the saved courses load. */
+@media (max-width: 639px), (max-height: 599px) {
+  .rows[data-initial] > .row:nth-child(3) { display: none; }
+}
+.rowName { grid-area: name; min-width: 0; }
+.courseNumber { display: none; }
+.hours { grid-area: hours; }
+.gradeField { grid-area: grade; min-width: 0; }
+.caption {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--ink-1);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 20px;
+}
+.credits {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  border: 1px solid var(--control-line);
+  border-radius: 9px;
+}
+.credits button, .remove {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 19px;
+}
+.credits span { text-align: center; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.grade { position: relative; display: block; min-width: 0; }
+.grade select, .field input {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  border: 1px solid var(--control-line);
+  background: var(--surface);
+  border-radius: 9px;
+  padding-inline: 12px;
+  color: var(--ink-1);
+  font-size: 16px;
+}
+.grade select {
+  appearance: none;
+  padding-inline: 10px 28px;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.grade::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 13px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--ink-2);
+  border-bottom: 1.5px solid var(--ink-2);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+.gradeSet select { color: var(--ink-1); font-weight: 600; }
+.grade option { color: var(--ink-1); background: var(--surface); font-weight: 400; }
+/* Prefer a compact letter grid when the native select can be styled. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  .gradeField select, .gradeField select::picker(select) { appearance: base-select; }
+  .gradeField select { align-items: center; }
+  .gradeField select::picker-icon, .gradeField option::checkmark { display: none; }
+  .gradeField select::picker(select) {
+    max-height: min(46dvh, 286px);
+    min-width: 156px;
+    margin-block: 5px;
+    padding: 5px;
+    background: var(--surface);
+    border: 1px solid var(--control-line);
+    border-radius: 12px;
+    box-shadow: 0 6px 18px #13292212;
+    scrollbar-width: thin;
+    overflow-y: auto;
+  }
+  .gradeField select:open::picker(select) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .gradeField option {
+    display: grid;
+    place-items: center;
+    min-height: 42px;
+    padding: 0;
+    font-size: 14px;
+    border-radius: 7px;
+  }
+  .gradeField option:first-child { grid-column: 1 / -1; font-size: 13px; color: var(--ink-2); }
+  .gradeField option:checked { font-weight: 700; }
+  .gradeField option:hover { background: #f6f6f6; }
+  .gradeField option:focus { outline: none; }
+  .gradeField option:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+}
+.remove { position: absolute; top: -6px; right: -10px; width: 44px; height: 32px; color: var(--ink-3); }
+
+.prompt {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  color: var(--ink-2);
+  text-align: center;
+  font-size: 13px;
+  text-wrap: balance;
+}
+
+.result {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px clamp(14px, 4vw, 24px);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.result span { white-space: nowrap; }
+.resultMain { display: flex; align-items: baseline; gap: 4px; }
+.result p { flex-basis: 100%; text-align: center; }
+.result p:empty { display: none; }
+.standing { color: var(--ink-2); }
+.result strong {
+  margin-left: 3px;
+  color: var(--ink-1);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Previous records, repeats and planning */
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.field { min-width: 0; display: flex; flex-direction: column; gap: 7px; font-size: 12px; font-weight: 550; line-height: 1.4; }
+.field span { text-wrap: balance; }
+.field input { margin-top: auto; font-weight: 400; font-variant-numeric: tabular-nums; }
+.field input::placeholder { color: var(--ink-3); opacity: 1; }
+.thisTerm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--ink-2); }
+.thisTerm strong { font-size: 16px; font-variant-numeric: tabular-nums; color: var(--ink-1); }
+.thisTerm :global(.text-button) { margin-left: auto; }
+.repeats summary, .planner summary { justify-content: space-between; }
+.planner:not([open]) { margin-block: -5px -10px; }
+.planner .fields { margin-top: 8px; }
+.planner .plan { margin-top: 12px; }
+.repeats li { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--raised); padding-block: 5px; }
+.repeats .grade { flex: 0 0 120px; }
+.repeats .hint { padding-block: 6px 14px; }
+.check { display: flex; align-items: center; flex: 1; gap: 9px; font-size: 13px; min-height: 44px; overflow-wrap: anywhere; cursor: pointer; }
+.check input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.plan { padding: 14px; color: var(--accent-dark); background: var(--accent-soft); border-radius: 10px; font-size: 14px; line-height: 1.6; }
+
+@media (hover: hover) {
+  .tab:hover, .calculator summary:hover { color: var(--accent-dark); }
+  .addCourse:hover, .quickActions summary:hover { background: #f6f6f5; }
+  .remove:hover { color: #a13225; background: #fcf0ed; }
+}
+@media (max-width: 359px) {
+  .calculator { --inset: 12px; }
+  .addCourse, .quickActions summary { font-size: 11px; }
+  .row { column-gap: 6px; }
+  .credits { grid-template-columns: 40px 1fr 40px; }
+  .result { font-size: 12px; gap: 4px 12px; }
+  .result strong { font-size: 15px; }
+}
+@media (min-width: 480px) {
+  .addCourse, .quickActions summary, .field { font-size: 13px; }
+  .suggestionMain { font-size: 14px; }
+}
+@media (max-width: 639px) {
+  .rows[data-initial] > .row:nth-child(n + 2),
+  .rows[data-initial] .remove,
+  .nameLabel { display: none; }
+  .courseNumber { display: inline; }
+  .rows { --course-gap: 16px; gap: var(--course-gap); }
+  .row { row-gap: 9px; }
+  .row + .row {
+    border-top: 1px solid var(--line);
+    padding-top: var(--course-gap);
+  }
+  .rowName .caption { font-size: 14px; font-weight: 600; margin-bottom: 7px; }
+  .remove { grid-area: name; top: -7px; height: 34px; }
+  .calculator .addCourse { scroll-margin-bottom: 12px; }
+  .caption { margin-bottom: 5px; }
+  .hours .caption, .gradeField .caption {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+}
+@media (max-width: 639px) and (max-height: 740px) {
+  .calculator { --inset: 12px; }
+  .tab, .tabActive { min-height: 44px; }
+  .panel { row-gap: 8px; }
+  .row { row-gap: 7px; }
+  .caption { margin-bottom: 3px; }
+  .rows { --course-gap: 12px; }
+  .prompt { padding-top: 10px; }
+}
+@media (min-width: 640px) {
+  .panel { gap: 16px; }
+  .tab, .tabActive { min-height: 52px; font-size: 15px; }
+  .quickActions { --action-gap: 12px; }
+  .addCourse, .quickActions summary { font-size: 14px; gap: 8px; }
+  .prompt { padding-top: 20px; font-size: 14px; }
+  .planPicker { grid-template-columns: minmax(0, 1fr) 150px 132px; margin-top: 22px; padding-top: 22px; }
+  .row {
+    grid-template-columns: minmax(0, calc(50% - 6px)) minmax(126px, .46fr) minmax(144px, .54fr);
+    grid-template-areas: "name hours grade";
+    gap: 12px;
+  }
+  .row:has(.remove) { padding-right: 42px; }
+  .row + .row { margin-top: 12px; }
+  .row + .row .caption { display: none; }
+  .row .remove { top: 28px; right: -6px; height: 44px; }
+  .row + .row .remove { top: 1px; }
+  .searchArea :global(.search-input), .grade select { font-size: 14px; }
+  .fields { gap: 16px; }
+  .hint, .warning { font-size: 13px; }
+}

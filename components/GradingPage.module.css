@@ -1,0 +1,36 @@
+/* Only what the grading page adds to GpaPage.module.css. */
+/* The grade finder has one or two fields, so it stays narrower than the GPA calculator. */
+.finder.finder { width: min(100%, 460px); }
+.finder tr[aria-current='true'] { background: var(--accent-soft); color: var(--accent-dark); font-weight: 650; }
+.wide table { min-width: 680px; }
+.wide.wide :is(th, td) { padding-inline: 8px; }
+.list { display: grid; gap: 10px; padding-left: 20px; list-style: disc; color: var(--ink-2); font-size: 14px; line-height: 1.7; }
+.list li::marker { color: var(--accent); }
+/* Live grade on the absolute tab: looks like the marks box beside it, but is not editable. */
+.gradeBox {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  margin-top: auto;
+  padding-inline: 12px;
+  border: 1px solid var(--control-line, var(--line));
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink-1);
+  font-size: 16px;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}
+/* Short tables size their columns to the text on phones instead of fixed widths. */
+@media (max-width: 599px) {
+  .fit.fit table, .wide.wide table { table-layout: auto; font-size: 13px; }
+  .fit.fit tr > *, .wide.wide tr > * { width: auto; overflow-wrap: normal; padding: 11px 10px; }
+  .fit.fit td:last-child { text-wrap: balance; }
+  .wide.wide table { font-size: 12px; }
+  .wide.wide tr > * { padding-inline: 8px; }
+}
+/* Phones: give the finder the same breathing room below as above. */
+@media (max-width: 639px) {
+  .finder [role='tabpanel'] { padding-bottom: 22px; }
+  .finder.finder { margin-bottom: 8px; }
+}
