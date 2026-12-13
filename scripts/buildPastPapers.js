@@ -19,13 +19,14 @@ function fetchWithRetry(url, retries = 3, delay = 1500) {
     let finished = false;
     function attempt(n) {
       if (finished) return;
-      console.log(`[buildPastPapers] Fetching tree (attempt ${4 - n}/3): ${url.split('/repos/')[1]}...`);
+      console.log(`[buildPastPapers] Fetching tree (attempt ${retries - n + 1}/${retries}): ${url.split('/repos/')[1]}...`);
       const req = https.get(
         url,
         {
           headers: {
             'User-Agent': 'FastianHub-BuildScript',
-            'Accept': 'application/vnd.github.v3+json'
+            'Accept': 'application/vnd.github.v3+json',
+            ...(process.env.GITHUB_READ_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_READ_TOKEN}` } : {})
           },
           timeout: 15000
         },
@@ -780,73 +781,53 @@ function parseCfdTree(tree) {
   };
 }
 
+// A campus whose live file list shrinks below this share of the last good
+// build is treated as a broken upstream response, not as real deletions.
+const MIN_KEEP_RATIO = 0.5;
+
+async function fetchTree(label, url, retries, delay) {
+  try {
+    const data = await fetchWithRetry(url, retries, delay);
+    if (!data || !Array.isArray(data.tree)) throw new Error('response has no file list');
+    if (data.truncated) throw new Error('GitHub returned an incomplete (truncated) file list');
+    console.log(`[buildPastPapers] Received ${data.tree.length} items for ${label}.`);
+    return data.tree;
+  } catch (err) {
+    console.warn(`[buildPastPapers] Warning: Could not fetch live ${label} tree:`, err.message);
+    return null;
+  }
+}
+
+function campusData(label, tree, parse, previous, cachePath) {
+  if (tree) {
+    const fresh = parse(tree);
+    const before = previous?.totalFiles || 0;
+    if (before && fresh.totalFiles < before * MIN_KEEP_RATIO) {
+      console.warn(`[buildPastPapers] Warning: ${label} dropped from ${before} to ${fresh.totalFiles} files; keeping the last good data.`);
+      return previous;
+    }
+    return fresh;
+  }
+  if (previous) {
+    console.warn(`[buildPastPapers] Using the last good ${label} data.`);
+    return previous;
+  }
+  if (cachePath && fs.existsSync(cachePath)) {
+    console.warn(`[buildPastPapers] Using the saved ${label} file list.`);
+    return parse(JSON.parse(fs.readFileSync(cachePath, 'utf8')));
+  }
+  throw new Error(`${label} past papers data missing`);
+}
+
 async function main() {
   console.log('[buildPastPapers] Starting 4-campus past papers build (Islamabad, Karachi, Lahore, CFD)...');
-  let islamabadTree = null;
-  let karachiTree = null;
-  let lahoreTree = null;
-  let cfdTree = null;
 
-  // 1. Fetch Islamabad
-  try {
-    const isbData = await fetchWithRetry(ISLAMABAD_REPO_TREE_URL, 2, 1000);
-    if (isbData && Array.isArray(isbData.tree)) {
-      islamabadTree = isbData.tree;
-      console.log(`[buildPastPapers] Received ${islamabadTree.length} items for Islamabad.`);
-    }
-  } catch (err) {
-    console.warn('[buildPastPapers] Warning: Could not fetch live Islamabad tree:', err.message);
-  }
-
-  // 2. Fetch Karachi
-  try {
-    const khiData = await fetchWithRetry(KARACHI_REPO_TREE_URL, 2, 1000);
-    if (khiData && Array.isArray(khiData.tree)) {
-      karachiTree = khiData.tree;
-      console.log(`[buildPastPapers] Received ${karachiTree.length} items for Karachi.`);
-    }
-  } catch (err) {
-    console.warn('[buildPastPapers] Warning: Could not fetch live Karachi tree:', err.message);
-  }
-
-  // 3. Lahore Campus (check local cache first if available, else fetch)
-  const cachedLahorePath = path.join(__dirname, 'cache_lahore_tree.json');
-  const cachedCentralPath = path.join(__dirname, 'cache_central_tree.json');
-  const cachePathToUse = fs.existsSync(cachedLahorePath) ? cachedLahorePath : (fs.existsSync(cachedCentralPath) ? cachedCentralPath : null);
-
-  if (cachePathToUse) {
-    console.log(`[buildPastPapers] Using cached ${path.basename(cachePathToUse)}...`);
-    lahoreTree = JSON.parse(fs.readFileSync(cachePathToUse, 'utf8'));
-  } else {
-    try {
-      const lahoreData = await fetchWithRetry(LAHORE_REPO_TREE_URL, 3, 2000);
-      if (lahoreData && Array.isArray(lahoreData.tree)) {
-        lahoreTree = lahoreData.tree;
-        fs.writeFileSync(cachedLahorePath, JSON.stringify(lahoreTree), 'utf8');
-        console.log(`[buildPastPapers] Received ${lahoreTree.length} items for Lahore Campus.`);
-      }
-    } catch (err) {
-      console.warn('[buildPastPapers] Warning: Could not fetch Lahore tree:', err.message);
-    }
-  }
-
-  // 4. CFD Campus (check local cache first if available, else fetch)
-  const cachedCfdPath = path.join(__dirname, 'cache_cfd_tree.json');
-  if (fs.existsSync(cachedCfdPath)) {
-    console.log(`[buildPastPapers] Using cached cache_cfd_tree.json...`);
-    cfdTree = JSON.parse(fs.readFileSync(cachedCfdPath, 'utf8'));
-  } else {
-    try {
-      const cfdData = await fetchWithRetry(CFD_REPO_TREE_URL, 3, 2000);
-      if (cfdData && Array.isArray(cfdData.tree)) {
-        cfdTree = cfdData.tree;
-        fs.writeFileSync(cachedCfdPath, JSON.stringify(cfdTree), 'utf8');
-        console.log(`[buildPastPapers] Received ${cfdTree.length} items for CFD Campus.`);
-      }
-    } catch (err) {
-      console.warn('[buildPastPapers] Warning: Could not fetch CFD tree:', err.message);
-    }
-  }
+  // Every build reads all four repos live, so the site mirrors them exactly.
+  // The committed snapshot is only a fallback when GitHub cannot be reached.
+  const islamabadTree = await fetchTree('Islamabad', ISLAMABAD_REPO_TREE_URL, 2, 1000);
+  const karachiTree = await fetchTree('Karachi', KARACHI_REPO_TREE_URL, 2, 1000);
+  const lahoreTree = await fetchTree('Lahore', LAHORE_REPO_TREE_URL, 3, 2000);
+  const cfdTree = await fetchTree('CFD', CFD_REPO_TREE_URL, 3, 2000);
 
   const existingPath = path.join(__dirname, '..', 'data', 'pastPapers.json');
   let prevData = null;
@@ -855,42 +836,14 @@ async function main() {
       prevData = JSON.parse(fs.readFileSync(existingPath, 'utf8'));
     } catch { /* The live trees can still rebuild a missing or invalid snapshot. */ }
   }
+  const previous = prevData?.campuses || {};
 
-  let islamabadCampusData;
-  if (islamabadTree) {
-    islamabadCampusData = parseIslamabadTree(islamabadTree);
-  } else if (prevData && prevData.campuses && prevData.campuses.islamabad) {
-    islamabadCampusData = prevData.campuses.islamabad;
-  } else {
-    throw new Error('Islamabad past papers data missing');
-  }
-
-  let karachiCampusData;
-  if (karachiTree) {
-    karachiCampusData = parseKarachiTree(karachiTree);
-  } else if (prevData && prevData.campuses && prevData.campuses.karachi) {
-    karachiCampusData = prevData.campuses.karachi;
-  } else {
-    throw new Error('Karachi past papers data missing');
-  }
-
-  let lahoreCampusData;
-  if (lahoreTree) {
-    lahoreCampusData = parseLahoreTree(lahoreTree);
-  } else if (prevData && prevData.campuses && (prevData.campuses.lahore || prevData.campuses.central)) {
-    lahoreCampusData = prevData.campuses.lahore || prevData.campuses.central;
-  } else {
-    throw new Error('Lahore past papers data missing');
-  }
-
-  let cfdCampusData;
-  if (cfdTree) {
-    cfdCampusData = parseCfdTree(cfdTree);
-  } else if (prevData && prevData.campuses && prevData.campuses.cfd) {
-    cfdCampusData = prevData.campuses.cfd;
-  } else {
-    throw new Error('CFD past papers data missing');
-  }
+  const islamabadCampusData = campusData('Islamabad', islamabadTree, parseIslamabadTree, previous.islamabad);
+  const karachiCampusData = campusData('Karachi', karachiTree, parseKarachiTree, previous.karachi);
+  const lahoreCampusData = campusData('Lahore', lahoreTree, parseLahoreTree, previous.lahore || previous.central,
+    path.join(__dirname, 'cache_central_tree.json'));
+  const cfdCampusData = campusData('CFD', cfdTree, parseCfdTree, previous.cfd,
+    path.join(__dirname, 'cache_cfd_tree.json'));
 
   const outputPayload = {
     lastGenerated: new Date().toISOString(),
