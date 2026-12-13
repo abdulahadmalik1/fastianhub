@@ -4,6 +4,7 @@ import { isSiteIndexable, SITE_URL } from '@/lib/site-config';
 import { getAnsweredQuestions } from '@/lib/qa-server';
 import { qaPath } from '@/lib/qa-content';
 import { getCourses } from '@/lib/courses';
+import { roadmaps } from '@/lib/roadmaps';
 
 // Keep the existing entries, but include newly published Q&A pages immediately.
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/motivation',
     '/gpa-calculator',
     '/fast-grading-system',
+    '/roadmap',
+    ...roadmaps.map(program => `/roadmap/${program.slug}`),
     ...campusOptions.map(campus => `/campus/${campus.slug}`),
   ];
 
