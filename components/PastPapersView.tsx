@@ -9,7 +9,6 @@ import CourseDetailsSheet from './CourseDetailsSheet';
 import Icon from './Icon';
 import FilterSelect from './FilterSelect';
 import UserCount from './UserCount';
-import QABanner from './QABanner';
 import DashboardLink from './DashboardLink';
 import { CampusId, CourseGroup, CampusMetadata, toCourseSlug } from '@/lib/papers';
 import { isVisiblePaperFile } from '@/lib/paper-visibility.mjs';
@@ -171,8 +170,7 @@ export default function PastPapersView({ initialCampus }: { initialCampus?: Supp
       <Link href="/" className="brand" aria-label="FastianHub home"><span className="brand-mark"><Icon name="book" size={22} /></span><span>Fastian<span className="brand-light">Hub</span><small>THE STUDENT ARCHIVE</small></span></Link>
       <nav className="desktop-nav" aria-label="Main navigation">{navigation()}</nav>
     </div></header>
-    <QABanner />
-    <main className="container" id="browse" data-campus-pending={selectedCampus ? undefined : true}>
+    <main className="container" id="browse">
       <section className="hero" aria-labelledby="page-title">
         <div><h1 id="page-title">{view === 'saved' ? <>Your courses.<br /><em>Right here.</em></> : <>Less searching.<br /><em>More studying.</em></>}</h1></div>
         <div className="hero-aside"><UserCount /></div>

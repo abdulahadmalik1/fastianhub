@@ -63,12 +63,6 @@ h1 em { color: var(--accent); font-weight: 400; }
 .user-count-slot { display: flex; min-height: 44px; }
 .user-count { display: inline-flex; align-items: center; gap: 10px; padding: 8px 15px; border: 1px solid #b4c8ad; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-size: 13px; line-height: 24px; }
 .user-count strong { display: inline-block; min-width: 4.5ch; margin-right: 6px; text-align: center; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
-/* While checking a legacy preference, don't paint the default campus or its courses. */
-@media (scripting: enabled) {
-  [data-campus-pending] .select-filters,
-  [data-campus-pending] .archive-actions,
-  [data-campus-pending] .courses-section { visibility: hidden; }
-}
 .browse-controls { padding-bottom: 18px; }
 .search-filter-row { display: grid; gap: 12px; }
 .search-wrap { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 56px; padding: 0 16px; border: 1px solid #c8d2c3; background: white; border-radius: 11px; color: var(--accent); box-shadow: 0 2px 4px #20302703; }
