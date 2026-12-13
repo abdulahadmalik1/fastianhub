@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { answerVersion, readAnswers } from '@/lib/qa-read-state';
+import { whenIdle } from '@/lib/when-idle';
 
 export type TrackedQuestion = {
   id: string;
@@ -77,8 +78,9 @@ export default function QAUpdatesProvider({ children }: { children: ReactNode })
         }, () => { if (active) setState({ ...initial, error: true }); });
       } catch { if (active) setState({ ...initial, error: true }); }
     }
-    void start();
-    return () => { active = false; generation++; stopAuth?.(); stopTracking?.(); clearAnswers(); };
+    // Start Firebase once the page is idle, so it never competes with the first taps.
+    const cancelStart = whenIdle(() => void start());
+    return () => { active = false; generation++; cancelStart(); stopAuth?.(); stopTracking?.(); clearAnswers(); };
   }, []);
 
   useEffect(() => {

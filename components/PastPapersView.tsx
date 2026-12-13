@@ -1,9 +1,8 @@
 'use client';
 
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import pastPapersData from '@/data/pastPapers.json';
 import CourseCard from './CourseCard';
 import CourseDetailsSheet from './CourseDetailsSheet';
 import Icon from './Icon';
@@ -11,20 +10,25 @@ import FilterSelect from './FilterSelect';
 import UserCount from './UserCount';
 import DashboardLink from './DashboardLink';
 import { CampusId, CourseGroup, CampusMetadata, toCourseSlug } from '@/lib/papers';
-import { isVisiblePaperFile } from '@/lib/paper-visibility.mjs';
+import { buildCourseGroups, type CourseSummary } from '@/lib/course-groups';
+import { loadCampusArchive } from '@/lib/archive-client';
+import { whenIdle } from '@/lib/when-idle';
 import { campusOptions, campusPreferenceKey, parseCampusPreference, saveCampusPreference, type SupportedCampusId } from '@/lib/campuses';
 import navigationStyles from './ArchiveNavigation.module.css';
 
-const campuses = pastPapersData.campuses as unknown as Record<CampusId, CampusMetadata>;
+const courseKey = (course: CourseGroup) => `${course.semesterNum}:${course.course}`;
 
-export default function PastPapersView({ initialCampus }: { initialCampus?: SupportedCampusId }) {
+export default function PastPapersView({ initialCampus, summaries, archiveVersion }: {
+  initialCampus?: SupportedCampusId; summaries: Record<SupportedCampusId, CourseSummary[]>; archiveVersion: string;
+}) {
   const router = useRouter();
   const [selectedCampus, setActiveCampus] = useState<SupportedCampusId | undefined>(initialCampus);
   const activeCampus = selectedCampus ?? 'islamabad';
   const [selectedFilter, setSelectedFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [view, setView] = useState<'browse' | 'saved'>('browse');
-  const [selectedCourse, setSelectedCourse] = useState<CourseGroup | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [archives, setArchives] = useState<Partial<Record<CampusId, CampusMetadata>>>({});
   const [bookmarks, setBookmarks] = useState<string[]>([]);
   const [announcement, setAnnouncement] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
@@ -52,23 +56,28 @@ export default function PastPapersView({ initialCampus }: { initialCampus?: Supp
     return () => { if (frame !== undefined) cancelAnimationFrame(frame); };
   }, []);
 
-  const allCourses = useMemo(() => {
-    const campus = campuses[activeCampus];
-    const courses: CourseGroup[] = [];
-    for (const semester of campus.semesters) {
-      for (const course of semester.courses) {
-        const files = course.files.filter(isVisiblePaperFile);
-        if (files.length) courses.push({ course: course.course, semesterLabel: `Semester ${semester.semester}`, semesterNum: semester.semester, fileCount: files.length, files, campus: activeCampus });
-      }
-    }
-    for (const group of campus.outlines || []) {
-      for (const course of group.courses) {
-        const files = course.files.filter(isVisiblePaperFile);
-        if (files.length) courses.push({ course: `${course.course} (${group.group})`, outlineFolder: course.course, semesterLabel: `Outlines · ${group.group}`, semesterNum: 'outlines', fileCount: files.length, files, campus: activeCampus });
-      }
-    }
-    return courses;
-  }, [activeCampus]);
+  // Cards render from summaries right away; each campus's file lists load in
+  // the background (and immediately when search or a course needs them).
+  const archive = archives[activeCampus];
+  const filesReady = !!archive;
+  const allCourses = useMemo<CourseGroup[]>(() => archive
+    ? buildCourseGroups(archive, activeCampus)
+    : summaries[activeCampus].map(course => ({ ...course, files: [] })), [archive, activeCampus, summaries]);
+  const selectedCourse = selectedKey && filesReady ? allCourses.find(course => courseKey(course) === selectedKey) ?? null : null;
+
+  const requestFiles = useCallback(() => {
+    if (archives[activeCampus]) return;
+    const campus = activeCampus;
+    loadCampusArchive(campus, archiveVersion)
+      .then(data => setArchives(current => current[campus] ? current : { ...current, [campus]: data }))
+      .catch(() => { /* Cards keep working; the next search or course tap retries. */ });
+  }, [archives, activeCampus, archiveVersion]);
+
+  useEffect(() => whenIdle(requestFiles), [requestFiles]);
+  useEffect(() => {
+    if (searchQuery.trim() || selectedKey) requestFiles();
+  }, [searchQuery, selectedKey, requestFiles]);
+
   const isSaved = (name: string) => bookmarks.includes(name) || bookmarks.includes(`${activeCampus}:${name}`);
   const savedCount = allCourses.filter(course => isSaved(course.course)).length;
   const filteredCourses = allCourses.filter(course => {
@@ -96,13 +105,13 @@ export default function PastPapersView({ initialCampus }: { initialCampus?: Supp
     if (!target) return;
     setActiveCampus(target.id);
     resetFilters();
-    setSelectedCourse(null);
+    setSelectedKey(null);
     saveCampusPreference(target.id);
     router.push(`/campus/${target.slug}`, { scroll: false });
   };
 
   const openCourse = (course: CourseGroup) => {
-    setSelectedCourse(course);
+    setSelectedKey(courseKey(course));
     if (typeof window !== 'undefined') {
       const slug = toCourseSlug(course.course);
       const url = new URL(window.location.href);
@@ -112,7 +121,7 @@ export default function PastPapersView({ initialCampus }: { initialCampus?: Supp
   };
 
   const closeCourse = () => {
-    setSelectedCourse(null);
+    setSelectedKey(null);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
       if (url.searchParams.has('course')) {
@@ -128,11 +137,11 @@ export default function PastPapersView({ initialCampus }: { initialCampus?: Supp
       const params = new URLSearchParams(window.location.search);
       const courseSlug = params.get('course');
       if (!courseSlug) {
-        setSelectedCourse(null);
+        setSelectedKey(null);
       } else {
         const normalized = courseSlug.toLowerCase().trim();
         const match = allCourses.find(c => toCourseSlug(c.course) === normalized || c.course.toLowerCase().trim() === normalized);
-        if (match) setSelectedCourse(match);
+        if (match) setSelectedKey(courseKey(match));
       }
     };
     window.addEventListener('popstate', handlePopState);
@@ -148,7 +157,8 @@ export default function PastPapersView({ initialCampus }: { initialCampus?: Supp
         const normalized = courseSlug.toLowerCase().trim();
         const match = allCourses.find(c => toCourseSlug(c.course) === normalized || c.course.toLowerCase().trim() === normalized);
         if (match) {
-          frame = requestAnimationFrame(() => setSelectedCourse(match));
+          const key = courseKey(match);
+          frame = requestAnimationFrame(() => setSelectedKey(key));
         }
       }
     } catch { /* Deep linking is client-only */ }
@@ -196,7 +206,7 @@ export default function PastPapersView({ initialCampus }: { initialCampus?: Supp
       <section className="courses-section" aria-labelledby="courses-title">
         <h2 id="courses-title" className="sr-only">{view === 'saved' ? 'Saved courses' : selectedFilter === 'all' ? 'Explore courses' : selectedFilter === 'outlines' ? 'Course outlines' : `Semester ${selectedFilter}`}</h2>
         <p className="sr-only" aria-live="polite">{filteredCourses.length} {filteredCourses.length === 1 ? 'course' : 'courses'}{searchQuery ? ` matching “${searchQuery}”` : ''}</p>
-        {filteredCourses.length ? <div className="course-grid">{filteredCourses.map(course => <CourseCard key={`${course.semesterNum}:${course.course}`} course={course} isBookmarked={isSaved(course.course)} onOpen={openCourse} onToggleBookmark={toggleBookmark} />)}</div> : <div className="empty-state"><span className="empty-icon"><Icon name={view === 'saved' ? 'bookmark' : 'search'} size={28} /></span><h3>{view === 'saved' && !savedCount ? 'Keep your courses close.' : 'No courses found.'}</h3><p>{view === 'saved' && !savedCount ? 'Tap Save on a course to find it here next time.' : 'Try another course name, semester, or campus.'}</p><button className="primary-button" onClick={() => { resetFilters(); if (view === 'saved') setView('browse'); }}>{view === 'saved' ? 'Browse courses' : 'Clear filters'}</button></div>}
+        {filteredCourses.length ? <div className="course-grid">{filteredCourses.map(course => <CourseCard key={`${course.semesterNum}:${course.course}`} course={course} isBookmarked={isSaved(course.course)} onOpen={openCourse} onToggleBookmark={toggleBookmark} />)}</div> : searchQuery.trim() && !filesReady ? null : <div className="empty-state"><span className="empty-icon"><Icon name={view === 'saved' ? 'bookmark' : 'search'} size={28} /></span><h3>{view === 'saved' && !savedCount ? 'Keep your courses close.' : 'No courses found.'}</h3><p>{view === 'saved' && !savedCount ? 'Tap Save on a course to find it here next time.' : 'Try another course name, semester, or campus.'}</p><button className="primary-button" onClick={() => { resetFilters(); if (view === 'saved') setView('browse'); }}>{view === 'saved' ? 'Browse courses' : 'Clear filters'}</button></div>}
       </section>
     </main>
     <footer className="container site-footer"><nav aria-label="Community links"><Link href="/credits">Credits</Link><Link href="/motivation">Our motivation</Link></nav></footer>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { whenIdle } from '@/lib/when-idle';
 
 const formatter = new Intl.NumberFormat('en-US');
 const listeners = new Set<() => void>();
@@ -16,7 +17,8 @@ function watchCount() {
   let disposed = false;
   let unsubscribe: (() => void) | undefined;
 
-  void Promise.all([import('@/lib/firebase'), import('firebase/firestore')])
+  // Start Firebase once the page is idle, so it never competes with the first taps.
+  const cancelStart = whenIdle(() => void Promise.all([import('@/lib/firebase'), import('firebase/firestore')])
     .then(([{ db }, { doc, onSnapshot }]) => {
       if (disposed) return;
       unsubscribe = onSnapshot(doc(db, 'siteStats', 'public'), snapshot => {
@@ -30,9 +32,9 @@ function watchCount() {
     })
     .catch(() => {
       if (!disposed) publish(null);
-    });
+    }));
 
-  return () => { disposed = true; unsubscribe?.(); };
+  return () => { disposed = true; cancelStart(); unsubscribe?.(); };
 }
 
 function subscribe(notify: () => void) {

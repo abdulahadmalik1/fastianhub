@@ -1,21 +1,52 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import pastPapersData from '@/data/pastPapers.json';
-import { buildDashboardCatalog, collectMaterials, filterMaterials, groupDashboardCourses, materialTypes } from '@/lib/dashboard-data';
-import type { CampusMetadata } from '@/lib/papers';
+import { useEffect, useMemo, useState } from 'react';
+import { buildDashboardCatalog, collectMaterials, filterMaterials, groupDashboardCourses, materialTypes, type DashboardCourse } from '@/lib/dashboard-data';
+import { loadCampusArchive } from '@/lib/archive-client';
+import { campusOptions } from '@/lib/campuses';
 import DashboardCoursePicker from './DashboardCoursePicker';
+import DashboardLoading from './DashboardLoading';
 import Icon from './Icon';
 import FilterSelect from './FilterSelect';
 
-const catalog = buildDashboardCatalog(pastPapersData.campuses as unknown as Record<string, CampusMetadata>);
 const emptyFilters = { course: 'all', type: 'all' };
+let loadedCatalog: DashboardCourse[] | undefined;
 
-export default function DashboardWorkspace({ selectedIds, onSave }: { selectedIds: string[]; onSave: (original: string[], draft: string[]) => Promise<void> }) {
+// The course catalog comes from each campus's file list, loaded when the dashboard opens.
+async function loadCatalog(version: string) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const campuses = await Promise.all(campusOptions.map(async campus => [campus.id, await loadCampusArchive(campus.id, version)] as const));
+      return loadedCatalog = buildDashboardCatalog(Object.fromEntries(campuses));
+    } catch (error) {
+      if (attempt >= 3) throw error;
+      await new Promise(resolve => setTimeout(resolve, attempt * 1000));
+    }
+  }
+}
+
+export default function DashboardWorkspace(props: { selectedIds: string[]; archiveVersion: string; onSave: (original: string[], draft: string[]) => Promise<void> }) {
+  const [catalog, setCatalog] = useState(loadedCatalog);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (catalog) return;
+    let active = true;
+    loadCatalog(props.archiveVersion).then(result => { if (active) setCatalog(result); }, () => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [catalog, props.archiveVersion, attempt]);
+
+  if (catalog) return <Workspace {...props} catalog={catalog} />;
+  return failed
+    ? <div className="empty-state"><Icon name="file" size={28} /><h3>Your materials didn’t load.</h3><p>Check your connection and try again.</p><button className="primary-button" onClick={() => { setFailed(false); setAttempt(value => value + 1); }}>Try again</button></div>
+    : <DashboardLoading />;
+}
+
+function Workspace({ catalog, selectedIds, onSave }: { catalog: DashboardCourse[]; selectedIds: string[]; onSave: (original: string[], draft: string[]) => Promise<void> }) {
   const [editing, setEditing] = useState(false);
   const [filters, setFilters] = useState(emptyFilters);
   const [notice, setNotice] = useState('');
-  const chosen = useMemo(() => catalog.filter(course => selectedIds.includes(course.id)), [selectedIds]);
+  const chosen = useMemo(() => catalog.filter(course => selectedIds.includes(course.id)), [catalog, selectedIds]);
   const subjects = useMemo(() => groupDashboardCourses(chosen), [chosen]);
   const materials = useMemo(() => collectMaterials(chosen), [chosen]);
   // A course removed on another device must not leave an invisible filter active.

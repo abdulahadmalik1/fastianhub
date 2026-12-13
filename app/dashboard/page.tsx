@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import StudentDashboard from '@/components/StudentDashboard';
+import { archiveVersion } from '@/lib/archive-data';
 import StructuredData from '@/components/StructuredData';
 import { pageMetadata } from '@/lib/seo';
 import { isSiteIndexable, SITE_NAME, SITE_URL } from '@/lib/site-config';
@@ -54,6 +55,6 @@ export default function DashboardPage() {
         browserRequirements: 'Requires JavaScript and Google sign-in.',
       },
     }} />
-    <StudentDashboard />
+    <StudentDashboard archiveVersion={archiveVersion} />
   </>;
 }
