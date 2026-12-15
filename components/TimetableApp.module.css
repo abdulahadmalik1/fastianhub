@@ -115,7 +115,7 @@ main:has(> .aboutTimetable) { padding-bottom: 0; }
 }
 .syncDot { width: 6px; height: 6px; border-radius: 50%; background: #2f9e5b; flex: none; }
 .syncStatus[data-status="checking"] .syncDot { background: #a3aca5; }
-.syncStatus:is([data-status="failed"], [data-status="held"]) .syncDot { background: #c58a1b; }
+.syncStatus[data-status="failed"] .syncDot { background: #c44b3f; }
 @media (prefers-reduced-motion: no-preference) {
   .syncStatus[data-status="checking"] .syncDot { animation: syncPulse 1s ease-in-out infinite alternate; }
 }

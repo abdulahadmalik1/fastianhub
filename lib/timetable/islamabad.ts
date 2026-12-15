@@ -75,7 +75,10 @@ function placeOf(room: string) {
 }
 
 export function parseIslamabad(sheet: Spreadsheet, previous?: Timetable): Timetable {
-  const dayTabs = DAY_NAMES.map(day => sheet.tabs.find(tab => tab.title.trim().toLowerCase() === day.toLowerCase()));
+  // A plain "Monday" tab wins; otherwise FAST's special weeks ("Monday (Dead Week)") count as that day.
+  const dayName = (title: string) => title.trim().toLowerCase().replace(/\s*\(.*\)\s*$/, '');
+  const dayTabs = DAY_NAMES.map(day => sheet.tabs.find(tab => tab.title.trim().toLowerCase() === day.toLowerCase())
+    ?? sheet.tabs.find(tab => dayName(tab.title) === day.toLowerCase()));
   const welcome = sheet.tabs.find(tab => /welcome/i.test(tab.title));
   const heading = welcome?.grid[0]?.map(cell => cell.text).find(Boolean) ?? sheet.title;
   const term = (heading.match(/(Fall|Spring|Summer)[\s-]*(20\d{2})/i) ?? sheet.title.match(/(Fall|Spring|Summer)[\s-]*(20\d{2})/i));
@@ -172,7 +175,8 @@ export function parseIslamabad(sheet: Spreadsheet, previous?: Timetable): Timeta
     source: { name: sheet.title, url: `https://docs.google.com/spreadsheets/d/${sheet.id}/htmlview` },
     checkedAt: now,
     changedAt: now,
-    days: DAY_NAMES.filter((_, day) => dayTabs[day]),
+    // Every weekday is listed; a day without a tab simply has no classes.
+    days: [...DAY_NAMES],
     groups,
     courses,
     rooms: [...rooms.values()].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })),
@@ -185,10 +189,11 @@ export function parseIslamabad(sheet: Spreadsheet, previous?: Timetable): Timeta
   return result;
 }
 
-/** A timetable is only published if it looks like a full teaching week. */
+/** The copy built into the site is only replaced by a full, regular teaching week. */
 export function looksComplete(timetable: Timetable) {
   const problems: string[] = [];
-  if (timetable.days.length < 5) problems.push(`only ${timetable.days.length} day tabs (${timetable.days.join(', ') || 'none'})`);
+  const quiet = DAY_NAMES.slice(0, 5).filter((_, day) => timetable.classes.filter(c => c.day === day).length < 30);
+  if (quiet.length) problems.push(`not a regular week, few or no classes on ${quiet.join(', ')}`);
   if (timetable.classes.length < 300) problems.push(`only ${timetable.classes.length} classes`);
   if (!timetable.groups.some(g => /^20\d{2}$/.test(g.batch))) problems.push('no BS batches in the legend');
   return problems;

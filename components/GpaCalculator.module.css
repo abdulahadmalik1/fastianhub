@@ -253,6 +253,8 @@
   font-size: 19px;
 }
 .credits span { text-align: center; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* A course from the list: its credit hours are shown, not edited. */
+.credits.creditsFixed { grid-template-columns: 1fr; height: 46px; background: var(--surface-2, #f4f6f2); color: var(--ink-2); }
 .grade { position: relative; display: block; min-width: 0; }
 .grade select, .field input {
   width: 100%;

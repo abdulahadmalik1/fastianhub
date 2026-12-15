@@ -187,6 +187,13 @@ export default function GpaCalculator() {
   const update = (id: string, change: Partial<Row>) => setRows(visibleRows.map(row => row.id === id ? { ...row, ...change } : row));
   const remove = (id: string) => setRows(visibleRows.filter(row => row.id !== id));
 
+  // A course from the list has fixed credit hours; only a course typed by hand can change them.
+  const fixedCredits = (row: Row) => searchIndex.some(entry => entry.name.toLowerCase() === row.name.trim().toLowerCase() && entry.credits === row.credits);
+  function rename(id: string, name: string) {
+    const matches = searchIndex.filter(entry => entry.name.toLowerCase() === name.trim().toLowerCase());
+    update(id, { name, code: matches.length === 1 ? matches[0].code : undefined, ...(matches.length === 1 ? { credits: matches[0].credits } : {}) });
+  }
+
   function pick(id: string, entry: Suggestion) {
     if (rows.some(row => row.id !== id && row.name.toLowerCase() === entry.name.toLowerCase() && row.credits === entry.credits)) {
       announce('Already in your list.');
@@ -241,16 +248,18 @@ export default function GpaCalculator() {
     return <li key={row.id} className={styles.row}>
       <div className={styles.rowName}>
         <span className={styles.caption}>Course <span className={styles.nameLabel}>name</span><span className={styles.courseNumber}>{index + 1}</span></span>
-        <CourseSearch row={row} index={index} onChange={name => update(row.id, { name, code: undefined })}
+        <CourseSearch row={row} index={index} onChange={name => rename(row.id, name)}
           onPick={entry => pick(row.id, entry)} />
       </div>
       <div className={styles.hours}>
         <span className={styles.caption}>Credit hours</span>
-        <div className={styles.credits} role="group" aria-label={`Credit hours for ${name}`}>
-          <button type="button" onClick={() => update(row.id, { credits: Math.max(0, row.credits - 1) })} aria-label="One credit hour less">−</button>
-          <span>{row.credits}</span>
-          <button type="button" onClick={() => update(row.id, { credits: Math.min(MAX_CREDITS, row.credits + 1) })} aria-label="One credit hour more">+</button>
-        </div>
+        {fixedCredits(row)
+          ? <div className={`${styles.credits} ${styles.creditsFixed}`} aria-label={`${row.credits} credit hours for ${name}`}><span>{row.credits}</span></div>
+          : <div className={styles.credits} role="group" aria-label={`Credit hours for ${name}`}>
+            <button type="button" onClick={() => update(row.id, { credits: Math.max(0, row.credits - 1) })} aria-label="One credit hour less">−</button>
+            <span>{row.credits}</span>
+            <button type="button" onClick={() => update(row.id, { credits: Math.min(MAX_CREDITS, row.credits + 1) })} aria-label="One credit hour more">+</button>
+          </div>}
       </div>
       <div className={styles.gradeField}>
         <span className={styles.caption}>Grade</span>

@@ -26,15 +26,8 @@ export default function TimetableSyncStatus() {
   }, []);
 
   const when = state.checkedAt && now ? ago(state.checkedAt, now) : null;
-  const label = state.status === 'checking' ? 'Syncing…'
-    : state.status === 'synced' ? `Synced ${when ?? 'just now'}`
-    : state.status === 'held' ? `Last full sync ${when ?? ''}`.trim()
-    : typeof navigator !== 'undefined' && !navigator.onLine ? `Offline${when ? ` · synced ${when}` : ''}`
-    : `Not synced${when ? ` · last ${when}` : ''}`;
-
-  const title = state.status === 'held'
-    ? "FAST's sheet is being changed right now (for example in dead week), so the last full timetable is shown."
-    : "When this timetable was last read from FAST's official sheet";
+  const label = state.status === 'checking' ? 'Syncing…' : state.status === 'synced' ? 'Synced' : 'Not synced';
+  const title = when ? `Last read from FAST's official sheet ${when}` : "Read from FAST's official sheet";
   return <p className={styles.syncStatus} data-status={state.status} role="status" title={title}>
     <span className={styles.syncDot} aria-hidden="true" />{label}
   </p>;

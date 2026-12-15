@@ -1,7 +1,6 @@
 // Shared between the timetable and the small "Synced 2 min ago" note above it.
 export type SyncState = {
-  /** held: FAST's sheet was read but isn't a full week, so the last full timetable is shown */
-  status: 'checking' | 'synced' | 'held' | 'failed';
+  status: 'checking' | 'synced' | 'failed';
   /** When FastianHub last read FAST's sheet */
   checkedAt: string | null;
 };

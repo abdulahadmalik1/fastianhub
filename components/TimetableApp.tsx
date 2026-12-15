@@ -90,13 +90,26 @@ export default function TimetableApp({ data: initialData, courseLinks: initialLi
         if (!cancelled && kept?.timetable?.classes) take(kept);
       } catch { /* Nothing kept on this device yet. */ }
     });
-    const refresh = () => fetch(`/api/timetable/${initialData.campus}`)
-      .then(response => response.ok ? response.json() as Promise<Live & { held?: boolean }> : Promise.reject(new Error(String(response.status))))
+    const fresh = (live: Live) => Date.now() - new Date(live.timetable.checkedAt).getTime() < 5 * 60_000;
+    const load = () => fetch(`/api/timetable/${initialData.campus}`)
+      .then(response => response.ok ? response.json() as Promise<Live> : Promise.reject(new Error(String(response.status))));
+    // After a quiet spell the first answer is the older shared copy while the server
+    // re-reads FAST's sheet in the background, so ask again (still "Syncing…") until it's in.
+    const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+    const loadFresh = async () => {
+      let next = await load();
+      for (let attempt = 0; attempt < 4 && !fresh(next) && !cancelled; attempt++) {
+        await wait(4000);
+        next = await load();
+      }
+      return next;
+    };
+    const refresh = () => loadFresh()
       .then(next => {
         if (cancelled) return;
         take(next);
-        syncStatus.set({ status: next.held ? 'held' : 'synced', checkedAt: lastChecked.current });
         try { localStorage.setItem(cacheKey, JSON.stringify(next)); } catch { /* Works without keeping a copy. */ }
+        syncStatus.set({ status: fresh(next) ? 'synced' : 'failed', checkedAt: lastChecked.current });
       })
       .catch(() => { if (!cancelled) syncStatus.set({ status: 'failed', checkedAt: lastChecked.current }); });
     refresh();
@@ -424,7 +437,7 @@ export default function TimetableApp({ data: initialData, courseLinks: initialLi
             {SHOW_COURSE_EDITOR && electivesToAdd.length > 0 && <p className={styles.hint}>Electives are hidden. Add yours under &quot;Add or remove courses&quot;.</p>}
             {visibleClasses.length > 0
               ? <ul className={styles.list}>{visibleClasses.map(classCard)}</ul>
-              : <p className={styles.empty}>No classes on {data.days[day]}<small>Enjoy the day off</small></p>}
+              : <p className={styles.empty}>No classes on {data.days[day]}<small>{data.classes.length ? 'Enjoy the day off' : 'FAST’s timetable has no classes this week'}</small></p>}
           </>}
 
           {day === 'week' && <div className={styles.week}>
