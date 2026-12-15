@@ -152,7 +152,7 @@
   .bar :global(.brand) { font-size: 19px; gap: 7px; }
   .bar :global(.brand-mark) { width: 34px; height: 36px; }
   .bar :global(.brand) small { font-size: 7px; letter-spacing: 1.25px; }
-  .bar > a:last-child { font-size: 12px; gap: 5px; }
+  .bar > a:last-child:not(:global(.brand)) { font-size: 12px; gap: 5px; }
   .page .footer nav { justify-content: center; }
   .cta a { width: 100%; }
 }

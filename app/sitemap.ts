@@ -5,6 +5,7 @@ import { getAnsweredQuestions } from '@/lib/qa-server';
 import { qaPath } from '@/lib/qa-content';
 import { getCourses } from '@/lib/courses';
 import { roadmaps } from '@/lib/roadmaps';
+import { liveCampuses, loadTimetable } from '@/lib/timetable/data';
 
 // Keep the existing entries, but include newly published Q&A pages immediately.
 export const dynamic = 'force-dynamic';
@@ -51,5 +52,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
-  return [...staticEntries, ...courseEntries, ...qaEntries];
+  // ── Timetables ───────────────────────────────────────────────────────────────
+  // lastModified is when FAST's sheet last changed, so it is a real date.
+  const timetables = liveCampuses().map(campus => ({ slug: campus.slug, changedAt: loadTimetable(campus.slug).changedAt }));
+  const timetableEntries: MetadataRoute.Sitemap = [
+    { url: new URL('/timetable', SITE_URL).href, lastModified: timetables.map(t => t.changedAt).sort().at(-1) },
+    ...timetables.map(t => ({ url: new URL(`/timetable/${t.slug}`, SITE_URL).href, lastModified: t.changedAt })),
+  ];
+
+  return [...staticEntries, ...timetableEntries, ...courseEntries, ...qaEntries];
 }

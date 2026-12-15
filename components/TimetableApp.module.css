@@ -1,0 +1,747 @@
+/* Keep the guide below the fold and the tabs in place when panels change. */
+.firstView:has(> .sheet) {
+  min-height: calc(100vh - var(--bar-height) - 1px);
+  min-height: calc(100dvh - var(--bar-height) - 1px);
+  padding-block: clamp(24px, 7svh, 64px) 12px;
+  gap: 12px;
+}
+.firstView > .sheet {
+  width: min(100%, 768px);
+  margin-top: 6px;
+}
+.more {
+  align-self: center;
+  margin-block: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding-inline: 12px;
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 500;
+}
+.more svg { width: 18px; height: 18px; }
+.more:focus-visible { outline: none; text-decoration: underline; text-underline-offset: 4px; }
+main:has(> .aboutTimetable) { padding-bottom: 0; }
+.firstView + .aboutTimetable {
+  padding-top: 4px;
+  gap: 18px;
+}
+.aboutTimetable section[aria-labelledby] { gap: 10px; }
+.aboutBody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+/* Answers that hold a list: sections by program, and the course list. */
+.answer { display: grid; gap: 10px; padding-bottom: 18px; }
+.answer p { padding: 0; }
+.answer dd, .courseList { color: var(--ink-2); font-size: 14px; line-height: 1.7; }
+.sectionList dt { color: var(--ink-1); font-weight: 600; }
+.sectionList { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px 28px; margin: 0; }
+.sectionList dd { margin: 0; }
+.courseList { columns: 3 200px; column-gap: 28px; padding: 0; margin: 0; list-style: none; }
+.courseList li { break-inside: avoid; padding-block: 2px; }
+.courseList a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 30%, transparent); text-underline-offset: 3px; }
+.aboutItem, .lead, .roomComma, .setupIntro, .setupNote { display: none; }
+.aboutToggle { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.aboutMore { display: none; }
+@media (min-width: 640px) {
+  .aboutTimetable .aboutItem + details { border-top: 0; }
+  /* PC: even spacing between the intro, the questions and the source line,
+     with room below so the page does not end on the last line of text. */
+  .firstView + .aboutTimetable { gap: 32px; padding-bottom: 56px; }
+  .aboutTimetable section[aria-labelledby] { gap: 16px; }
+  .aboutTimetable > p.sourceNote { color: var(--ink-3); font-size: 13px; }
+}
+.aboutTimetable > p.sourceNote {
+  margin: 0;
+  text-align: center;
+}
+.sourceNote span { display: inline-block; }
+.sheet {
+  --inset: clamp(16px, 3.6vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 2px 4px #20302704, 0 10px 32px #20302708;
+}
+.intro {
+  position: relative;
+  text-align: center;
+  isolation: isolate;
+  border-radius: 19px 19px 0 0;
+  border-bottom: 1px solid var(--line);
+  padding: clamp(18px, 3.2svh, 30px) var(--inset);
+  background: linear-gradient(180deg, #eaf2e7, #f6f9f3);
+}
+.intro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: linear-gradient(#245b4210 1px, transparent 1px), linear-gradient(90deg, #245b4210 1px, transparent 1px);
+  background-size: 22px 22px;
+  background-position: center;
+  mask-image: linear-gradient(90deg, black, transparent 37% 63%, black);
+}
+.intro h1 {
+  margin: 0;
+  font-size: clamp(26px, 6.6vw, 44px);
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.intro h1 span {
+  display: block;
+  margin-bottom: 10px;
+  font: 650 clamp(10px, 1.6vw, 12px)/1.4 var(--font-inter), system-ui, sans-serif;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.intro em { white-space: nowrap; }
+
+.app {
+  --form-height: calc(274px + 2 * var(--inset));
+  --clash: #a13225;
+  --control-line: #d5dbd4;
+  overflow-wrap: anywhere;
+}
+.app ul { list-style: none; margin: 0; padding: 0; }
+.app :is(button, select, input, summary) {
+  -webkit-tap-highlight-color: transparent;
+  scroll-margin-block: 8px;
+}
+.app :is(button, summary, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-inline: var(--inset);
+  border-bottom: 1px solid var(--line);
+}
+.tab {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 8px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 580;
+  line-height: 1.3;
+}
+.tab[aria-selected="true"] { color: var(--accent-dark); font-weight: 650; }
+.app .tab:focus, .batchOptions button:focus, .select select:focus { outline: none; }
+.batchOptions button:focus-visible > span:first-child {
+  text-decoration: underline var(--accent);
+  text-underline-offset: 3px;
+}
+.tab:focus-visible:not([data-pointer-focus]) span,
+.select select:focus-visible:not([data-pointer-focus]) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.panel, .setup, .list, .week {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.panel { gap: 20px; padding: var(--inset); }
+.panel:has(> .setup) { min-height: var(--form-height); }
+.hint { font-size: 13px; line-height: 1.55; color: var(--ink-2); }
+
+/* Section setup and room filters */
+.setup { gap: 22px; }
+.setup > button { justify-self: end; min-width: 108px; }
+.setup .mobileBatch { display: none; }
+.batches { border: 0; padding: 0; margin: 0; min-width: 0; }
+.batches legend { padding: 0; margin-bottom: 10px; font-size: 14px; font-weight: 600; }
+.batchOptions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.batchOptions button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  min-height: 68px;
+  gap: 6px;
+  padding: 10px 15px;
+  border: 1px solid var(--control-line);
+  border-radius: 11px;
+  background: var(--surface);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -.015em;
+}
+.batchOptions small {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 450;
+  letter-spacing: normal;
+}
+.indicator {
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  border: 1px solid #c6cec5;
+  border-radius: 50%;
+}
+.batchOptions button[aria-pressed="true"] .indicator::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+.field:has(:disabled) { color: var(--ink-2); }
+.select { position: relative; }
+.select select, .search {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  border: 1px solid var(--control-line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-1);
+}
+.select select {
+  padding-inline: 13px 34px;
+  font-size: 16px;
+  font-weight: 500;
+  appearance: none;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.select select:disabled {
+  color: var(--ink-3);
+  -webkit-text-fill-color: currentColor;
+  opacity: 1;
+  cursor: default;
+}
+.select::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+.search:focus-within { border-color: #aeb9af; }
+
+/* Placeholder cards while a returning visitor's section loads */
+.skeleton { display: none; }
+.panel[data-saved] > .pending { display: none; }
+.panel[data-saved] > .skeleton { display: grid; gap: 10px; }
+.skeleton li { gap: 8px; }
+.skeleton li span { display: block; height: 12px; border-radius: 6px; background: var(--raised); }
+.skeleton li span:first-child { width: 60%; height: 15px; }
+.skeleton li span:last-child { width: 35%; }
+
+/* Saved timetable */
+.panel:has(> .scheduleBar) {
+  height: var(--form-height);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  padding-block: 20px 14px;
+}
+.scheduleResults {
+  overflow-y: auto;
+  padding-inline: clamp(4px, 2%, 16px);
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-line) transparent;
+}
+.scheduleResults:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scheduleResults > * + * { margin-top: 10px; }
+.scheduleResults > .empty:only-child {
+  display: grid;
+  align-content: center;
+  min-height: 100%;
+}
+.edit {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+}
+.scheduleBar {
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.scheduleBar::after {
+  content: "";
+  position: absolute;
+  inset-inline: clamp(4px, 2%, 16px);
+  bottom: -4px;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--line) 8% 92%, transparent);
+  pointer-events: none;
+}
+.weekdays {
+  flex: 1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.weekdays label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  color: #354139;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.weekdays label > span {
+  padding: 4px min(6px, 1cqi);
+  border-radius: 6px;
+}
+.weekdays input:checked ~ span { background-color: var(--raised); }
+.weekdays label:not([data-pointer-focus]):has(:focus-visible) > span { outline: 1px dashed var(--ink-2); outline-offset: 1px; }
+.shortDay { display: none; }
+@container (max-width: 630px) {
+  .fullDay { display: none; }
+  .shortDay { display: inline; }
+}
+@container (max-width: 340px) {
+  .weekdays label { font-size: 13px; }
+  .weekdays label > span { padding-inline: 1px; }
+  .edit { width: 30px; }
+}
+.clashCount, .clashNote, .results .clashText { color: var(--clash); font-size: 13px; font-weight: 600; }
+
+/* Class times and course details */
+.class {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(42%, 12rem));
+  align-items: center;
+  gap: 3px clamp(10px, 2vw, 24px);
+  padding-block: clamp(11px, 2vw, 15px);
+}
+.class + .class { border-top: 1px solid var(--line); }
+.course { font-size: 15px; font-weight: 600; letter-spacing: -.015em; line-height: 1.4; }
+.course a { color: var(--accent-dark); text-decoration: none; }
+.hint button { color: var(--accent-dark); text-decoration: underline; text-decoration-color: #24573f40; text-underline-offset: 3px; }
+.classDetails {
+  display: grid;
+  gap: 2px;
+  text-align: end;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.classDetails span:first-child { color: var(--ink-1); font-weight: 500; text-wrap: balance; }
+.clashNote { grid-column: 1 / -1; }
+.empty { padding: 24px 0; color: var(--ink-2); font-size: 14px; text-align: center; }
+.empty small { display: none; }
+.week { gap: 14px; }
+.week h3, .subhead {
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: -.02em;
+}
+.week h3 {
+  margin: 0;
+  padding-block: 5px;
+  background: var(--surface);
+  color: var(--accent);
+  border-bottom: 1px solid var(--line);
+}
+.week .empty { padding: 4px 0; text-align: left; font-size: 13px; }
+
+/* Course choices */
+.custom { border-top: 1px solid var(--line); padding-top: 10px; margin-bottom: -10px; }
+.custom summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding-block: 8px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.custom summary::-webkit-details-marker { display: none; }
+.custom summary svg:last-child { margin-left: auto; }
+.custom[open] summary svg:last-child { transform: rotate(180deg); }
+.subhead { margin-top: 20px; }
+.search { display: flex; align-items: center; gap: 8px; padding-inline: 12px; color: var(--accent); }
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink-1);
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+.search input::placeholder { font-size: 14px; color: var(--ink-3); }
+.custom .hint { margin-top: 10px; }
+.results li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 10px;
+}
+.results li + li { border-top: 1px solid var(--raised); }
+.results li > span { display: grid; gap: 3px; min-width: 0; }
+.results strong { font-size: 14px; font-weight: 600; }
+.results small { color: var(--ink-2); font-size: 12px; line-height: 1.5; }
+.results button { flex: none; min-width: 52px; }
+.hint button { font-size: inherit; }
+
+/* Free rooms */
+/* Match the initial timetable form and let just the room list scroll. */
+.rooms {
+  height: var(--form-height);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 14px;
+  padding-block: 18px 12px;
+}
+.rooms .field { position: relative; }
+.rooms .field > span:first-child {
+  position: absolute;
+  top: 6px;
+  left: 13px;
+  z-index: 1;
+  pointer-events: none;
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 500;
+}
+.rooms .select select { height: 54px; padding: 17px 32px 0 12px; font-size: 14px; }
+.roomResults {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-line) transparent;
+}
+.roomGroup {
+  display: grid;
+  grid-template-columns: 154px minmax(0, 1fr);
+  align-items: baseline;
+  padding-block: 10px;
+}
+.roomGroup + .roomGroup { border-top: 1px solid var(--line); }
+.roomGroup h3 {
+  align-self: start;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.roomGroup ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+  gap: 7px 10px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.longRoom { grid-column: span 3; }
+@media (min-width: 520px) {
+  /* A little breathing room between rows and between rooms. */
+  .roomGroup { padding-block: 13px; }
+  .roomGroup ul {
+    padding-left: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+    gap: 10px 16px;
+  }
+}
+
+@media (hover: hover) {
+  .tab[aria-selected="false"]:hover { color: var(--accent-dark); }
+  .batchOptions button:hover { color: var(--accent); }
+  .edit:hover { background: var(--raised); color: var(--accent-dark); }
+  .custom summary:hover { color: var(--accent-dark); }
+  .course a:hover { color: var(--accent); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tab, .batchOptions button, .select select { transition: background-color .15s, border-color .15s, color .15s; }
+  .custom summary svg:last-child { transition: transform .15s; }
+}
+@media (min-width: 640px) {
+  .select select, .search input { font-size: 14px; }
+  .setup .fields:has(> :nth-child(3)) { grid-template-columns: 1.4fr 1fr 1fr; }
+  /* Editing: Done sits at the end of the dropdown row, so the form keeps
+     the same height as on a first visit. */
+  .setup:has(> button) { grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; }
+  .setup:has(> button) > .batches { grid-column: 1 / -1; }
+  .setup:has(> button) > button { align-self: end; height: var(--select-height, 48px); }
+}
+@media (max-width: 639px) {
+  /* Phones: title, a tab switch, then one white box that holds the days and
+     the classes. The short guide follows straight below, no "More". */
+  .app { --form-height: auto; --phone-box: clamp(360px, calc(100dvh - 300px), 570px); }
+  .firstView:has(> .sheet) { min-height: 0; padding-block: 24px 0; gap: 0; }
+  .firstView > .sheet {
+    --inset: 0px;
+    margin-top: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .more { display: none; }
+
+  .intro { padding: 0 0 12px; border: 0; border-radius: 0; background: none; text-align: left; }
+  .intro::before { display: none; }
+  .intro h1 { font-size: 30px; }
+  .intro h1 span { margin-bottom: 6px; }
+
+  /* Tabs as one segmented switch. */
+  .tabs {
+    gap: 4px;
+    padding: 4px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--raised);
+  }
+  .tab { min-height: 40px; border-radius: 9px; font-size: 14px; font-weight: 550; }
+  .tab svg { display: none; }
+  .tab[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 3px #20302714; }
+
+  /* Every tab's content sits in the same white box. */
+  .app > .panel {
+    gap: 0;
+    margin-top: 14px;
+    padding: 6px 18px 12px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 0 1px 2px #20302706;
+  }
+  .panel:has(> .setup) { min-height: 0; padding-block: 18px; }
+  /* The timetable box keeps one steady size on every day; a long list
+     (like Week) scrolls inside the box instead of stretching it. */
+  .panel:has(> .scheduleBar) {
+    height: var(--phone-box);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  /* Free rooms: same steady box as the timetable, the list scrolls inside. */
+  .app > .rooms { height: var(--phone-box); gap: 16px; padding-block: 18px 12px; }
+  .scheduleResults, .roomResults { overflow-y: auto; overscroll-behavior: contain; padding-inline: 0; scrollbar-width: none; }
+  .scheduleResults > * + * { margin-top: 0; }
+
+  .batches { display: none; }
+  .setup .mobileBatch { display: grid; }
+  .setup, .setup .fields { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .setup .field { gap: 6px; }
+  .setup > button { width: 100%; }
+  /* A compact section form: smaller fields, light text, Done right below. */
+  .setup, .setup .fields { gap: 12px; }
+  .setup .field { gap: 6px; color: var(--ink-2); font-size: 11.5px; font-weight: 500; letter-spacing: 0; }
+  .setup .select select { height: 40px; border-radius: 8px; padding-inline: 11px 30px; font-size: 14.5px; font-weight: 400; }
+  .setup .select::after { right: 11px; }
+  .setup > button { min-height: 40px; margin-top: auto; }
+  /* The form box is the same height as the timetable box, so the page keeps
+     one layout: a short heading on top, the fields, Done at the bottom. */
+  .panel:has(> .setup):not(:has(> .scheduleBar)) { min-height: var(--phone-box); grid-template-rows: auto; padding-block: 18px; }
+  .setup { display: flex; flex-direction: column; gap: 18px; }
+  .setup .fields { gap: 18px; }
+  /* A heading and a short line under it, then a thin rule, then the fields. */
+  .setup .setupIntro { display: grid; gap: 3px; padding-bottom: 14px; margin-bottom: 2px; border-bottom: 1px solid var(--line); }
+  .setupIntro strong { color: var(--ink-1); font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+  .setupIntro span { color: var(--ink-2); font-size: 12.5px; }
+  .setup .setupNote { display: block; color: var(--ink-3); font-size: 12px; line-height: 1.5; text-align: center; text-wrap: balance; }
+
+  /* Days along the top of the box. */
+  .scheduleBar { gap: 10px; padding-block: 6px; border-bottom: 1px solid var(--line); }
+  .scheduleBar::after { display: none; }
+  .weekdays label { min-height: 36px; }
+  /* Selected day: normal dark text; the other days are greyed. No marker. */
+  .weekdays label { color: #9aa49c; }
+  .weekdays label > span { padding: 5px 4px; }
+  /* Selected day: bold green text, no background. */
+  .weekdays label > span { padding: 4px 6px; border-radius: 6px; }
+  .weekdays input:checked ~ span { background: none; box-shadow: none; color: var(--accent); font-weight: 600; }
+  .weekdays label { color: #8d978f; font-size: 14px; }
+  .weekdays label:not([data-pointer-focus]):has(:focus-visible) > span { outline: none; }
+  /* Phones show one day at a time: no Week option, the six days share the row. */
+  .weekdays label:last-child { display: none; }
+  .edit { width: 30px; height: 36px; margin-right: -6px; }
+
+  /* Classes as rows inside the box: time, course, room. */
+  .list { gap: 0; }
+  /* Each class: the time as a bold heading on the left; the course on the
+     right with the room as a small tag under it. */
+  .class {
+    grid-template-columns: 108px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 14px;
+    row-gap: 2px;
+    align-items: start;
+    padding-block: 14px;
+    text-align: start;
+  }
+  .class + .class { border-top: 0; }
+  /* More room above the first class and between classes. */
+  /* Thin lines between classes, like the mockup. */
+  .app .list { gap: 0; padding-top: 0; }
+  .class { padding-block: 16px; }
+  .class + .class { border-top: 1px solid var(--line); }
+  .lead, .roomComma { display: inline; }
+  /* A day's classes share the box height: each row grows equally, so a light
+     day has no empty space at the bottom. Long days still scroll. */
+  .scheduleResults > .list:only-child { min-height: 100%; grid-auto-rows: auto; align-content: stretch; }
+  .scheduleResults > .list:only-child > .class { align-content: center; padding-block: 12px; }
+  /* The fields share the box height evenly: every gap between the heading,
+     the fields and Done grows by the same amount, so nothing looks empty. */
+  .setup { justify-content: space-between; gap: 14px; }
+  .setup .fields { display: contents; }
+  /* Done and the note get a little extra room above them. */
+  .setup > button, .setup .setupNote { margin-top: 10px; }
+  .classDetails { display: contents; }
+  .class .classDetails > .time {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+    color: var(--ink-1);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.015em;
+    white-space: nowrap;
+    text-wrap: nowrap;
+    text-align: start;
+  }
+  .class .classDetails > .time span { color: inherit; font: inherit; text-wrap: nowrap; }
+  .meridiem { display: none; }
+  .class .course { grid-column: 2; grid-row: 1; color: var(--ink-1); font-size: 14px; font-weight: 600; line-height: 1.4; letter-spacing: 0; }
+  .course a { color: inherit; }
+  .class .classDetails > span:last-child {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+    white-space: nowrap;
+    text-wrap: nowrap;
+  }
+  .clashNote { grid-column: 2; }
+  .week h3 { padding-block: 12px 4px; border: 0; }
+  /* Day and time headings scroll with the list; nothing stays pinned. */
+  .week h3, .app .roomGroup h3 { position: static; }
+  .clashCount { padding-top: 12px; }
+
+  /* An empty day fills the box quietly. */
+  .scheduleResults > .empty:only-child {
+    display: grid;
+    place-content: center;
+    gap: 4px;
+    padding: 44px 0;
+    color: var(--ink-1);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .scheduleResults > .empty small { display: block; color: var(--ink-2); font-size: 13px; font-weight: 450; }
+
+  .rooms .fields { grid-template-columns: 1.35fr 1fr; gap: 8px; }
+
+  /* The guide below the box: small, quiet and tidy. */
+  /* Questions as a quiet list: small grey text, thin lines, no box. */
+  .firstView + .aboutTimetable { gap: 0; margin-top: 22px; padding: 0 4px; }
+  .aboutTimetable section > div { padding: 0; border: 0; border-radius: 0; background: none; }
+  .aboutTimetable details,
+  .aboutTimetable section > div > details + details { border-top: 0; border-bottom: 0; }
+  /* The page ends with the last question: no dangling line, a small even margin. */
+  .firstView + .aboutTimetable { padding-bottom: 18px; }
+  /* Share spare screen height out evenly: a little above the title and a
+     little above the questions (each capped), the rest stays at the bottom.
+     When the page is longer than the screen these spacers are 0. */
+  main:has(> .aboutTimetable) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 69px);
+  }
+  main:has(> .aboutTimetable)::before,
+  main:has(> .aboutTimetable)::after { content: ''; flex: 1 1 0; }
+  main:has(> .aboutTimetable)::before { max-height: 0; }
+  main:has(> .aboutTimetable)::after { order: 1; max-height: 8px; }
+  main > .aboutTimetable { order: 2; }
+  /* The note becomes the first question. */
+  .aboutTimetable > p:first-child { display: none; }
+  .aboutTimetable .aboutItem { display: block; }
+  /* The heading stays in the page for Google but isn't shown on phones. */
+  .aboutTimetable h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .aboutTimetable section[aria-labelledby] { gap: 0; }
+  .aboutBody { gap: 0; }
+  .answer { gap: 8px; padding-bottom: 10px; }
+  .answer dd, .courseList, .aboutTimetable .answer p { color: var(--ink-2); font-size: 12.5px; line-height: 1.6; }
+  .sectionList { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .courseList { columns: 2; column-gap: 16px; }
+  /* Questions as a quiet list: no lines, small grey text, a faint arrow. */
+  .aboutTimetable :global(details) summary { min-height: 32px; padding-block: 6px; color: var(--ink-3); font-size: 12px; font-weight: 400; }
+  .aboutTimetable :global(details) summary svg { display: block; width: 15px; height: 15px; color: var(--ink-2); }
+  .aboutTimetable section > div > details + details { border-top: 1px solid var(--line); }
+  .aboutTimetable :global(details) summary { min-height: 36px; color: var(--ink-2); font-size: 12.5px; }
+  .aboutTimetable :global(details) p { padding-bottom: 10px; color: var(--ink-2); font-size: 12.5px; line-height: 1.6; }
+  .aboutTimetable > p.sourceNote { display: none; }
+  /* The questions fold into one quiet line; tapping it opens them. */
+  .aboutTimetable .aboutMore { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 36px; color: var(--ink-2); font-size: 12.5px; text-align: center; cursor: pointer; }
+  .aboutMore svg { width: 15px; height: 15px; transition: transform .15s; }
+  .aboutToggle:checked + .aboutMore svg { transform: rotate(180deg); }
+  .aboutToggle:focus-visible + .aboutMore { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .aboutToggle:not(:checked) ~ div { display: none; }
+  .aboutToggle:checked ~ div { border-top: 1px solid var(--line); }
+
+}
+@media (max-width: 519px) {
+  .rooms .select select { padding-right: 24px; font-size: 13px; }
+  .rooms .select::after { right: 11px; }
+  .roomGroup { grid-template-columns: minmax(0, 1fr); gap: 5px; padding-block: 8px; }
+  .roomGroup h3 { background: var(--surface); padding-block: 2px; }
+}
+@media (max-width: 389px) {
+  .rooms .fields { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .tabs { padding-inline: 4px; }
+}
+@media (max-width: 359px) {
+  .select select { padding-inline: 9px 26px; }
+  .select::after { right: 11px; }
+}
