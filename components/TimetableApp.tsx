@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import FilterSelect from '@/components/FilterSelect';
 import Icon from '@/components/Icon';
 import styles from '@/components/TimetableApp.module.css';
 import { batchLabel as labelFor, labGroups, pickableGroups, sectionsOf as sectionsFor } from '@/lib/timetable/helpers';
+import { syncStatus } from '@/lib/timetable/sync-status';
 import type { Timetable, TimetableClass } from '@/lib/timetable/types';
 
 type Props = {
@@ -63,7 +64,49 @@ function TimetableIcon({ name, size = 18 }: { name: keyof typeof symbols; size?:
     strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{symbols[name]}</svg>;
 }
 
-export default function TimetableApp({ data, courseLinks }: Props) {
+type Live = { timetable: Timetable; courseLinks: (string | null)[] };
+const sameClasses = (a: Timetable, b: Timetable) => a.semester === b.semester && JSON.stringify(a.classes) === JSON.stringify(b.classes)
+  && JSON.stringify(a.courses) === JSON.stringify(b.courses) && JSON.stringify(a.groups) === JSON.stringify(b.groups);
+
+export default function TimetableApp({ data: initialData, courseLinks: initialLinks }: Props) {
+  // The page opens with the timetable saved in the site, then swaps in the newest
+  // one: first the copy kept on this device, then the server's (read from FAST's
+  // sheet at most once a minute).
+  const [live, setLive] = useState<Live>({ timetable: initialData, courseLinks: initialLinks });
+  const { timetable: data, courseLinks } = live;
+  const lastChecked = useRef(initialData.checkedAt);
+  useEffect(() => {
+    const cacheKey = `fastianhub-timetable-data-${initialData.campus}`;
+    let cancelled = false;
+    const take = (next: Live) => {
+      if (next.timetable.checkedAt < lastChecked.current) return;
+      lastChecked.current = next.timetable.checkedAt;
+      // Only re-render the timetable when a class actually changed.
+      setLive(current => sameClasses(current.timetable, next.timetable) ? current : next);
+    };
+    queueMicrotask(() => {
+      try {
+        const kept: Live | null = JSON.parse(localStorage.getItem(cacheKey) ?? 'null');
+        if (!cancelled && kept?.timetable?.classes) take(kept);
+      } catch { /* Nothing kept on this device yet. */ }
+    });
+    const refresh = () => fetch(`/api/timetable/${initialData.campus}`)
+      .then(response => response.ok ? response.json() as Promise<Live & { held?: boolean }> : Promise.reject(new Error(String(response.status))))
+      .then(next => {
+        if (cancelled) return;
+        take(next);
+        syncStatus.set({ status: next.held ? 'held' : 'synced', checkedAt: lastChecked.current });
+        try { localStorage.setItem(cacheKey, JSON.stringify(next)); } catch { /* Works without keeping a copy. */ }
+      })
+      .catch(() => { if (!cancelled) syncStatus.set({ status: 'failed', checkedAt: lastChecked.current }); });
+    refresh();
+    // Check again when the student comes back to the page, and every 3 minutes while it's on screen.
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    const timer = setInterval(onVisible, 180_000);
+    return () => { cancelled = true; document.removeEventListener('visibilitychange', onVisible); clearInterval(timer); };
+  }, [initialData]);
+
   const storageKey = `fastianhub-timetable-${data.campus}`;
   const groupKey = (index: number) => `${data.groups[index].batch}|${data.groups[index].program}`;
   const offeringKey = (c: TimetableClass) => `${data.courses[c.course].abbr}|${groupKey(c.group)}|${c.sections.join(',')}`;

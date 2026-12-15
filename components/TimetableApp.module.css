@@ -99,6 +99,27 @@ main:has(> .aboutTimetable) { padding-bottom: 0; }
   color: var(--accent);
 }
 .intro em { white-space: nowrap; }
+/* "Synced 2 min ago", tucked into the corner of the title so nothing moves. */
+.syncStatus {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.syncDot { width: 6px; height: 6px; border-radius: 50%; background: #2f9e5b; flex: none; }
+.syncStatus[data-status="checking"] .syncDot { background: #a3aca5; }
+.syncStatus:is([data-status="failed"], [data-status="held"]) .syncDot { background: #c58a1b; }
+@media (prefers-reduced-motion: no-preference) {
+  .syncStatus[data-status="checking"] .syncDot { animation: syncPulse 1s ease-in-out infinite alternate; }
+}
+@keyframes syncPulse { from { opacity: .35; } to { opacity: 1; } }
 
 .app {
   --form-height: calc(274px + 2 * var(--inset));
@@ -523,6 +544,8 @@ main:has(> .aboutTimetable) { padding-bottom: 0; }
   .intro::before { display: none; }
   .intro h1 { font-size: 30px; }
   .intro h1 span { margin-bottom: 6px; }
+  /* Phones: on the right of the FAST NUCES ISLAMABAD line. */
+  .syncStatus { top: 0; right: 0; font-size: 11px; line-height: 15px; }
 
   /* Tabs as one segmented switch. */
   .tabs {
@@ -556,6 +579,13 @@ main:has(> .aboutTimetable) { padding-bottom: 0; }
   /* Free rooms: same steady box as the timetable, the list scrolls inside. */
   .app > .rooms { height: var(--phone-box); gap: 16px; padding-block: 18px 12px; }
   .scheduleResults, .roomResults { overflow-y: auto; overscroll-behavior: contain; padding-inline: 0; scrollbar-width: none; }
+  /* Phones hide scrollbars, so the room list fades out at the bottom to show
+     there is more below. The extra padding lets the last room scroll clear of the fade. */
+  .roomResults {
+    padding-bottom: 32px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent);
+  }
   .scheduleResults > * + * { margin-top: 0; }
 
   .batches { display: none; }

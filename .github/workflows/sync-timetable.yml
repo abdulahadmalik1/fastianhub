@@ -1,0 +1,62 @@
+# Daily backup of the FAST timetables into the site itself.
+# The live pages already re-read FAST's sheet every minute; this keeps the copy
+# built into the site recent, so it is good even if Google or the sheet is down.
+# A commit here makes Vercel redeploy. Any real failure fails the job, and GitHub
+# emails you. A sheet that isn't a full week (dead week) is only noted.
+name: Sync timetable
+
+on:
+  schedule:
+    - cron: '23 1 * * *' # 6:23 am in Pakistan
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-timetable
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Read FAST Islamabad's sheet
+        id: read
+        env:
+          # Set this repository variable when FAST starts a new semester's sheet.
+          ISLAMABAD_SHEET_ID: ${{ vars.ISLAMABAD_SHEET_ID }}
+        run: |
+          before=$(node -p "require('./data/timetable/islamabad.json').changedAt")
+          set +e
+          npx --yes tsx@4 --tsconfig tsconfig.json scripts/sync-timetable.ts
+          code=$?
+          set -e
+          if [ "$code" = "2" ]; then
+            echo "::notice::FAST's sheet isn't a full week right now (e.g. dead week). Kept the saved timetable."
+            exit 0
+          fi
+          if [ "$code" != "0" ]; then exit "$code"; fi
+          after=$(node -p "require('./data/timetable/islamabad.json').changedAt")
+          if [ "$before" = "$after" ]; then
+            git checkout -- data/timetable
+            echo "No class changed."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save the new timetable
+        if: steps.read.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/timetable
+          git commit -m "Sync the FAST Islamabad timetable"
+          git push

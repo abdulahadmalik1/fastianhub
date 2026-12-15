@@ -70,7 +70,8 @@ export function parseSheetHtml(html: string): Cell[][] {
 const viewUrl = (id: string) => `https://docs.google.com/spreadsheets/d/${id}/htmlview`;
 
 async function fetchText(url: string) {
-  const response = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (FastianHub timetable sync)' }, cache: 'no-store' });
+  // Give up after 8 seconds: a slow sheet must never hold the site up.
+  const response = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (FastianHub timetable sync)' }, cache: 'no-store', signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error(`${response.status} ${response.statusText} for ${url}`);
   return response.text();
 }

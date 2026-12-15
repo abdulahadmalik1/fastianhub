@@ -1,7 +1,7 @@
 // Reads FAST Islamabad's public timetable sheet and saves it to
 // data/timetable/islamabad.json. If the sheet doesn't look like a full teaching
 // week (e.g. during dead week FAST replaces the day tabs), the saved copy is kept
-// and the script exits with an error so the problem is noticed.
+// and the script exits with code 2; any other failure exits with code 1.
 //
 //   npx tsx --tsconfig tsconfig.json scripts/sync-timetable.ts
 //   npx tsx --tsconfig tsconfig.json scripts/sync-timetable.ts --snapshot path/to/sheets-api.json
@@ -34,12 +34,10 @@ async function main() {
   console.log(`${sheet.title}: ${timetable.semester}, ${timetable.days.length} days, ${timetable.groups.length} groups, ${timetable.courses.length} courses, ${timetable.rooms.length} rooms, ${timetable.classes.length} classes`);
 
   if (problems.length) {
+    // Expected in dead week and while FAST is mid-edit: keep the saved copy untouched.
     console.error(`Not saved, the sheet doesn't look like a full week: ${problems.join('; ')}.`);
-    if (previous) {
-      writeFileSync(OUTPUT, JSON.stringify({ ...previous, checkedAt: new Date().toISOString() }) + '\n');
-      console.error(`Kept the saved ${previous.semester} timetable (last changed ${previous.changedAt}).`);
-    }
-    process.exitCode = 1;
+    if (previous) console.error(`Kept the saved ${previous.semester} timetable (last changed ${previous.changedAt}).`);
+    process.exitCode = 2;
     return;
   }
 

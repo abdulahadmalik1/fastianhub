@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import Icon from '@/components/Icon';
 import StructuredData from '@/components/StructuredData';
 import TimetableApp from '@/components/TimetableApp';
+import TimetableSyncStatus from '@/components/TimetableSyncStatus';
 import timetable from '@/components/TimetableApp.module.css';
 import styles from '@/components/GpaPage.module.css';
 import { courseLinksFor, formatUpdated, liveCampuses, loadTimetable, timetableCampuses } from '@/lib/timetable/data';
@@ -150,6 +151,7 @@ export default async function CampusTimetablePage({ params }: Props) {
         <div className={timetable.sheet}>
           <header className={timetable.intro}>
             <h1><span>FAST NUCES {campus.name}</span> Timetable <em>{data.semester}</em></h1>
+            <TimetableSyncStatus />
           </header>
 
           <div id="timetable"><TimetableApp data={data} courseLinks={courseLinksFor(data)} /></div>
