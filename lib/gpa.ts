@@ -53,11 +53,10 @@ export function semesterTotals(courses: GradedCourse[]) {
   return { credits, points, gpa: credits ? points / credits : null };
 }
 
-// FAST keeps only the most recent attempt of a repeated course, even if it is
-// lower, so the old attempt's credits and points leave the previous totals.
-export function cumulative(previousCgpa: number, previousCredits: number, current: { credits: number; points: number }, removed: { credits: number; points: number }) {
-  const credits = previousCredits - removed.credits + current.credits;
-  const points = previousCgpa * previousCredits - removed.points + current.points;
+// The new CGPA from the previous record plus this semester's graded courses.
+export function cumulative(previousCgpa: number, previousCredits: number, current: { credits: number; points: number }) {
+  const credits = previousCredits + current.credits;
+  const points = previousCgpa * previousCredits + current.points;
   return credits > 0 ? { credits, cgpa: Math.max(0, Math.min(4, points / credits)) } : null;
 }
 

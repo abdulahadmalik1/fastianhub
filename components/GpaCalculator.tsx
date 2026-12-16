@@ -3,10 +3,10 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import Icon from '@/components/Icon';
 import styles from '@/components/GpaCalculator.module.css';
-import { cumulative, formatGpa, gradePoints, grades, requiredGpa, semesterTotals, type Grade } from '@/lib/gpa';
+import { cumulative, formatGpa, grades, requiredGpa, semesterTotals, type Grade } from '@/lib/gpa';
 import { electiveCourses, studyPlanCourses, studyPlans } from '@/lib/gpa-study-plans';
 
-type Row = { id: string; name: string; code?: string; credits: number; grade: Grade | ''; repeat?: boolean; oldGrade?: Grade | '' };
+type Row = { id: string; name: string; code?: string; credits: number; grade: Grade | '' };
 type Tab = 'sgpa' | 'cgpa';
 type Saved = { rows: Row[]; previousCgpa: string; previousCredits: string };
 type Suggestion = { name: string; code?: string; credits: number; elective?: boolean };
@@ -58,25 +58,47 @@ function loadSaved(): Saved | null {
     const saved = value as Partial<Saved>;
     const rows = Array.isArray(saved.rows) ? saved.rows.filter(row => row && typeof row.name === 'string' && typeof row.credits === 'number').map(row => ({
       id: newId(), name: row.name, ...(typeof row.code === 'string' ? { code: row.code } : {}), credits: Math.max(0, Math.min(MAX_CREDITS, row.credits)),
-      grade: (grades as string[]).includes(row.grade) ? row.grade : '', repeat: !!row.repeat, oldGrade: (grades as string[]).includes(row.oldGrade ?? '') ? row.oldGrade : '',
+      grade: (grades as string[]).includes(row.grade) ? row.grade : '',
     }) as Row) : [];
     return { rows, previousCgpa: typeof saved.previousCgpa === 'string' ? saved.previousCgpa : '', previousCredits: typeof saved.previousCredits === 'string' ? saved.previousCredits : '' };
   } catch { return null; }
 }
 
 const blankCourse = { name: '', credits: 3, grade: '' } as const;
-const starterRows: Row[] = ['first', 'second', 'third'].map(id => ({ ...blankCourse, id }));
-const hasCourse = (row: Row) => Boolean(row.name.trim() || row.grade || row.repeat || row.credits !== blankCourse.credits);
+// The form starts with one empty course on every screen.
+const starterRows: Row[] = [{ ...blankCourse, id: 'first' }];
+const hasCourse = (row: Row) => Boolean(row.name.trim() || row.grade || row.credits !== blankCourse.credits);
 
-function CourseSearch({ row, index, onChange, onPick }: {
-  row: Row; index: number; onChange: (name: string) => void; onPick: (entry: Suggestion) => void;
+// Lists open below their box. Near the bottom of the screen, scroll the page
+// up just enough first, so it has room there instead of flipping above the box.
+const GRADE_LIST_ROOM = 190;
+function roomBelow(select: HTMLSelectElement) {
+  const short = GRADE_LIST_ROOM - (window.innerHeight - select.getBoundingClientRect().bottom);
+  if (short > 0) window.scrollBy({ top: short, behavior: 'instant' });
+}
+
+// Credit hours: "–" until a course is named; then they fill in from FAST's list and − / + adjusts them.
+// PC shows this inside the course box; phones show it as its own small box under the name.
+function CreditStep({ row, onCredits, className }: { row: Row; onCredits: (credits: number) => void; className: string }) {
+  if (!row.name.trim()) return <span className={`${styles.creditStep} ${className}`} aria-hidden="true"><span>{className === styles.creditOwn ? 'Credits' : '–'}</span></span>;
+  return <span className={`${styles.creditStep} ${className}`} role="group" aria-label={`Credit hours for ${row.name}`}>
+    <button type="button" onClick={() => onCredits(Math.max(0, row.credits - 1))} disabled={row.credits <= 0} aria-label="One credit hour less">−</button>
+    <span aria-live="polite">{row.credits} cr</span>
+    <button type="button" onClick={() => onCredits(Math.min(MAX_CREDITS, row.credits + 1))} disabled={row.credits >= MAX_CREDITS} aria-label="One credit hour more">+</button>
+  </span>;
+}
+
+function CourseSearch({ row, index, placeholder, onChange, onCredits, onPick }: {
+  row: Row; index: number; placeholder: string; onChange: (name: string) => void; onCredits: (credits: number) => void; onPick: (entry: Suggestion) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const listId = useId();
   const query = row.name.trim();
   const suggestions = useMemo(() => open && query ? search(query) : [], [open, query]);
-  const expanded = suggestions.length > 0;
+  // No match in FAST's list: offer to keep the typed name as the user's own course.
+  const addOwn = open && !!query && suggestions.length === 0;
+  const expanded = suggestions.length > 0 || addOwn;
 
   function choose(entry: Suggestion) {
     onPick(entry);
@@ -92,7 +114,7 @@ function CourseSearch({ row, index, onChange, onPick }: {
       setOpen(true);
     } else if (event.key === 'Enter' && expanded) {
       event.preventDefault();
-      if (suggestions[active]) choose(suggestions[active]);
+      if (!addOwn && suggestions[active]) choose(suggestions[active]);
       else setOpen(false);
     }
   }
@@ -104,9 +126,10 @@ function CourseSearch({ row, index, onChange, onPick }: {
       <Icon name="search" size={17} />
       <input className="search-input" type="text" value={row.name}
         onChange={event => { onChange(event.target.value); setOpen(true); setActive(0); }} onKeyDown={onSearchKey}
-        placeholder="Name" aria-label={`Course ${index + 1} name`} role="combobox"
+        placeholder={placeholder} aria-label={`Course ${index + 1} name`} role="combobox"
         aria-expanded={expanded} aria-controls={expanded ? listId : undefined} aria-autocomplete="list"
         aria-activedescendant={expanded ? `${listId}-${active}` : undefined} autoComplete="off" enterKeyHint="done" />
+      <CreditStep row={row} onCredits={onCredits} className={styles.creditInBox} />
     </div>
     {expanded && <ul className={styles.suggestions} id={listId} role="listbox" aria-label="Matching courses"
       onMouseDown={event => event.preventDefault()}>
@@ -117,6 +140,11 @@ function CourseSearch({ row, index, onChange, onPick }: {
             <small>{entry.credits} {entry.credits === 1 ? 'credit' : 'credits'}</small>}
         </button>
       </li>)}
+      {addOwn && <li id={`${listId}-0`} role="option" aria-selected="true" className={styles.suggestionActive}>
+        <button type="button" className={`${styles.suggestionMain} ${styles.addOwn}`} onClick={() => setOpen(false)}>
+          <span aria-hidden="true">+</span><span>Add &ldquo;{query}&rdquo;</span>
+        </button>
+      </li>}
     </ul>}
   </div>;
 }
@@ -133,7 +161,7 @@ export default function GpaCalculator() {
   const [previousCgpa, setPreviousCgpa] = useState('');
   const [previousCredits, setPreviousCredits] = useState('');
   const [targetCgpa, setTargetCgpa] = useState('');
-  const [nextCredits, setNextCredits] = useState('17');
+  const [nextCredits, setNextCredits] = useState('');
   const planRef = useRef<HTMLDetailsElement>(null);
   const [plan, setPlan] = useState(0);
   const [semester, setSemester] = useState(0);
@@ -141,6 +169,7 @@ export default function GpaCalculator() {
   const [loaded, setLoaded] = useState(false);
   const [initialRows, setInitialRows] = useState(starterRows);
   const [mobilePreview, setMobilePreview] = useState(false);
+  const [phone, setPhone] = useState(false);
 
   useEffect(() => {
     const saved = loadSaved();
@@ -150,6 +179,7 @@ export default function GpaCalculator() {
     const updatePreview = () => {
       updateDefaults();
       setMobilePreview(phone.matches);
+      setPhone(phone.matches);
       if (phone.matches) setRows(rows => rows.filter(hasCourse));
     };
     short.addEventListener('change', updateDefaults);
@@ -172,13 +202,12 @@ export default function GpaCalculator() {
 
   useEffect(() => {
     if (!loaded) return;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ rows: rows.map(({ name, code, credits, grade, repeat, oldGrade }) => ({ name, code, credits, grade, repeat, oldGrade })), previousCgpa, previousCredits })); } catch { /* Works without saving. */ }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ rows: rows.map(({ name, code, credits, grade }) => ({ name, code, credits, grade })), previousCgpa, previousCredits })); } catch { /* Works without saving. */ }
   }, [loaded, rows, previousCgpa, previousCredits]);
 
   const visibleRows = rows.length ? rows : initialRows;
   const courses = rows.filter(hasCourse);
   const canRemove = visibleRows.length > 1 || courses.length > 0;
-  const canClear = rows.length > initialRows.length || (rows.length > 1 && courses.length > 0);
   const totals = useMemo(() => semesterTotals(rows), [rows]);
   const sgpa = totals.gpa;
   const onlyExcludedGrades = sgpa === null && rows.some(row => row.grade);
@@ -187,8 +216,6 @@ export default function GpaCalculator() {
   const update = (id: string, change: Partial<Row>) => setRows(visibleRows.map(row => row.id === id ? { ...row, ...change } : row));
   const remove = (id: string) => setRows(visibleRows.filter(row => row.id !== id));
 
-  // A course from the list has fixed credit hours; only a course typed by hand can change them.
-  const fixedCredits = (row: Row) => searchIndex.some(entry => entry.name.toLowerCase() === row.name.trim().toLowerCase() && entry.credits === row.credits);
   function rename(id: string, name: string) {
     const matches = searchIndex.filter(entry => entry.name.toLowerCase() === name.trim().toLowerCase());
     update(id, { name, code: matches.length === 1 ? matches[0].code : undefined, ...(matches.length === 1 ? { credits: matches[0].credits } : {}) });
@@ -223,20 +250,11 @@ export default function GpaCalculator() {
     }
   }
 
-  // CGPA: previous record, minus repeated courses' old attempts, plus this term.
+  // CGPA: previous record plus this term.
   const prevCgpa = parse(previousCgpa);
   const prevCredits = parse(previousCredits);
-  const removed = useMemo(() => {
-    let credits = 0, points = 0;
-    for (const row of rows) {
-      const old = row.repeat && row.oldGrade ? gradePoints[row.oldGrade] : null;
-      if (old === null || !row.grade || gradePoints[row.grade] === null) continue;
-      credits += row.credits; points += old * row.credits;
-    }
-    return { credits, points };
-  }, [rows]);
   const prevValid = prevCgpa !== null && prevCgpa >= 0 && prevCgpa <= 4 && prevCredits !== null && prevCredits >= 0;
-  const result = prevValid ? cumulative(prevCgpa, prevCredits, totals, removed) : (totals.credits ? { credits: totals.credits, cgpa: totals.gpa ?? 0 } : null);
+  const result = prevValid ? cumulative(prevCgpa, prevCredits, totals) : (totals.credits ? { credits: totals.credits, cgpa: totals.gpa ?? 0 } : null);
   const target = parse(targetCgpa);
   const next = parse(nextCredits);
   const baseCgpa = result?.cgpa ?? (prevValid ? prevCgpa : null);
@@ -248,29 +266,24 @@ export default function GpaCalculator() {
     return <li key={row.id} className={styles.row}>
       <div className={styles.rowName}>
         <span className={styles.caption}>Course <span className={styles.nameLabel}>name</span><span className={styles.courseNumber}>{index + 1}</span></span>
-        <CourseSearch row={row} index={index} onChange={name => rename(row.id, name)}
+        <CourseSearch row={row} index={index} placeholder={phone ? 'Course name' : 'Name'} onChange={name => rename(row.id, name)} onCredits={credits => update(row.id, { credits })}
           onPick={entry => pick(row.id, entry)} />
       </div>
-      <div className={styles.hours}>
-        <span className={styles.caption}>Credit hours</span>
-        {fixedCredits(row)
-          ? <div className={`${styles.credits} ${styles.creditsFixed}`} aria-label={`${row.credits} credit hours for ${name}`}><span>{row.credits}</span></div>
-          : <div className={styles.credits} role="group" aria-label={`Credit hours for ${name}`}>
-            <button type="button" onClick={() => update(row.id, { credits: Math.max(0, row.credits - 1) })} aria-label="One credit hour less">−</button>
-            <span>{row.credits}</span>
-            <button type="button" onClick={() => update(row.id, { credits: Math.min(MAX_CREDITS, row.credits + 1) })} aria-label="One credit hour more">+</button>
-          </div>}
-      </div>
+      <CreditStep row={row} onCredits={credits => update(row.id, { credits })} className={styles.creditOwn} />
       <div className={styles.gradeField}>
         <span className={styles.caption}>Grade</span>
         <label className={`${styles.grade} ${row.grade ? styles.gradeSet : ''}`}>
-          <select aria-label={`Grade for ${name}`} value={row.grade} onChange={event => update(row.id, { grade: event.target.value as Grade | '' })}>
-            <option value="">Select grade</option>
+          <select aria-label={`Grade for ${name}`} value={row.grade} onChange={event => update(row.id, { grade: event.target.value as Grade | '' })}
+            onPointerDown={event => { if (event.pointerType === 'mouse') roomBelow(event.currentTarget); }}
+            onKeyDown={event => { if ([' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(event.key)) roomBelow(event.currentTarget); }}>
+            <option value="">{phone ? 'Grade' : 'Select grade'}</option>
             {grades.map(grade => <option key={grade} value={grade}>{grade}</option>)}
           </select>
         </label>
       </div>
-      {canRemove && <button type="button" className={styles.remove} onClick={() => remove(row.id)} aria-label={`Remove ${name}`}><Icon name="close" size={16} /></button>}
+      {/* On PC the × is always there, so every row has the same shape; removing the
+          only course just empties it. Phones show it only when there is something to remove. */}
+      <button type="button" className={styles.remove} data-idle={!canRemove || undefined} onClick={() => remove(row.id)} aria-label={`Remove ${name}`}><Icon name="close" size={16} /></button>
     </li>;
   }
 
@@ -307,7 +320,9 @@ export default function GpaCalculator() {
             <label className={styles.field}>
               <span>Program</span>
               <span className={styles.grade}>
-                <select value={plan} onChange={event => setPlan(Number(event.target.value))}>
+                <select value={plan} onChange={event => setPlan(Number(event.target.value))}
+                  onPointerDown={event => { if (event.pointerType === 'mouse') roomBelow(event.currentTarget); }}
+                  onKeyDown={event => { if ([' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(event.key)) roomBelow(event.currentTarget); }}>
                   {studyPlans.map((option, index) => <option key={option.name} value={index}>{option.name}</option>)}
                 </select>
               </span>
@@ -315,7 +330,9 @@ export default function GpaCalculator() {
             <label className={styles.field}>
               <span>Semester</span>
               <span className={styles.grade}>
-                <select value={semester} onChange={event => setSemester(Number(event.target.value))}>
+                <select value={semester} onChange={event => setSemester(Number(event.target.value))}
+                  onPointerDown={event => { if (event.pointerType === 'mouse') roomBelow(event.currentTarget); }}
+                  onKeyDown={event => { if ([' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(event.key)) roomBelow(event.currentTarget); }}>
                   {romans.map((roman, index) => <option key={roman} value={index}>Semester {index + 1}</option>)}
                 </select>
               </span>
@@ -326,15 +343,14 @@ export default function GpaCalculator() {
       </div>
 
       {notice && <p role="status" className={styles.hint}>{notice}</p>}
-      {(!onlyExcludedGrades || canClear) && <div className={styles.listFooter}>
+      {!onlyExcludedGrades && <div className={styles.listFooter}>
         {!onlyExcludedGrades && <Score label="SGPA" value={sgpa ?? 0} />}
-        {canClear && <button type="button" className="text-button" onClick={() => { setRows([]); setNotice(''); }}>Clear all</button>}
       </div>}
       {onlyExcludedGrades && <p className={styles.prompt} aria-live="polite">Only graded credits count. W and I are excluded.</p>}
     </div>}
 
     {tab === 'cgpa' && <div role="tabpanel" id="gpa-panel-cgpa" aria-labelledby="gpa-tab-cgpa" className={styles.panel}>
-      <h3 className={styles.panelTitle}>Before this semester</h3>
+      {/* Your record so far: two boxes side by side. */}
       <div className={styles.fields}>
         <label className={styles.field}><span>Previous CGPA</span>
           <input inputMode="decimal" value={previousCgpa} onChange={event => setPreviousCgpa(event.target.value)} placeholder="e.g. 3.12" />
@@ -343,30 +359,23 @@ export default function GpaCalculator() {
           <input inputMode="numeric" value={previousCredits} onChange={event => setPreviousCredits(event.target.value)} placeholder="e.g. 52" />
         </label>
       </div>
-      <p className={styles.hint}>First semester? Leave both fields blank.</p>
-      {previousCgpa && prevCgpa !== null && (prevCgpa < 0 || prevCgpa > 4) && <p className={styles.warning}>CGPA must be between 0 and 4.</p>}
+      {previousCgpa && prevCgpa !== null && (prevCgpa < 0 || prevCgpa > 4) ? <p className={styles.warning}>CGPA must be between 0 and 4.</p>
+        : <p className={styles.hint}>First semester? Leave both blank.</p>}
 
-      <h3 className={styles.panelTitle}>This semester</h3>
-      {courses.length === 0 ? <p className={styles.hint}><button type="button" className="text-button" onClick={() => setTab('sgpa')}>Add this semester&apos;s courses</button></p>
-        : <>
-          <p className={styles.thisTerm}><strong>{sgpa === null ? '-' : formatGpa(sgpa)}</strong> SGPA <button type="button" className="text-button" onClick={() => setTab('sgpa')}>Edit courses</button></p>
-          <details className={styles.repeats}>
-            <summary>Repeating a course?<Icon name="chevron" size={16} /></summary>
-            <ul>{courses.map((row, index) => <li key={row.id}>
-              <label className={styles.check}><input type="checkbox" checked={!!row.repeat} onChange={event => update(row.id, { repeat: event.target.checked })} /> {row.name || `Course ${index + 1}`}</label>
-              {row.repeat && <label className={`${styles.grade} ${styles.gradeSet}`}>
-                <select aria-label={`Old grade for ${row.name}`} value={row.oldGrade ?? ''} onChange={event => update(row.id, { oldGrade: event.target.value as Grade | '' })}>
-                  <option value="">Old grade</option>
-                  {grades.filter(grade => gradePoints[grade] !== null).map(grade => <option key={grade} value={grade}>{grade}</option>)}
-                </select></label>}
-            </li>)}</ul>
-            <p className={styles.hint}>The old attempt&apos;s grade and credit hours are taken out of your previous CGPA, even if the new grade is lower.</p>
-          </details>
-        </>}
-
-      {result ? <Score label={prevValid && courses.length ? 'New CGPA' : 'CGPA'} value={result.cgpa} />
-        : <p className={styles.prompt} aria-live="polite">Enter your previous record or add graded courses.</p>}
-
+      {/* One box: this semester's SGPA beside the new CGPA, then the two extras as rows. */}
+      <div className={styles.summary}>
+        <div className={styles.summaryStats}>
+          <div>
+            <span>This semester</span>
+            <strong>{courses.length && sgpa !== null ? formatGpa(sgpa) : '–'}</strong>
+            <button type="button" className="text-button" onClick={() => setTab('sgpa')}>{courses.length ? 'Edit courses' : 'Add courses'}</button>
+          </div>
+          <div aria-live="polite">
+            <span>{prevValid && courses.length ? 'New CGPA' : 'CGPA'}</span>
+            <strong>{result ? formatGpa(result.cgpa) : '–'}</strong>
+            <small>{result ? `${result.credits} credit hours` : 'Nothing added yet'}</small>
+          </div>
+        </div>
       <details className={styles.planner}>
         <summary>Plan next semester <Icon name="chevron" size={16} /></summary>
         <div className={styles.fields}>
@@ -374,14 +383,15 @@ export default function GpaCalculator() {
             <input inputMode="decimal" value={targetCgpa} onChange={event => setTargetCgpa(event.target.value)} placeholder="e.g. 3.00" />
           </label>
           <label className={styles.field}><span>Next term credits</span>
-            <input inputMode="numeric" value={nextCredits} onChange={event => setNextCredits(event.target.value)} />
+            <input inputMode="numeric" value={nextCredits} onChange={event => setNextCredits(event.target.value)} placeholder="e.g. 17" />
           </label>
         </div>
-        {targetCgpa && <p className={styles.plan} aria-live="polite">{needed === null ? 'Enter your CGPA above first.'
-          : needed > 4 ? <>Not reachable in one semester: you would need <strong>{formatGpa(needed)}</strong>. Spread it over two semesters or repeat a low-grade course.</>
+        {targetCgpa && <p className={styles.plan} aria-live="polite">{!next ? 'Enter next term’s credit hours.' : needed === null ? 'Enter your CGPA above first.'
+          : needed > 4 ? <>Not reachable in one semester: you would need <strong>{formatGpa(needed)}</strong>. Spread it over two semesters.</>
             : needed <= 0 ? <>You are already there. Any passing semester keeps you at or above {formatGpa(target!)}.</>
               : <>You need an SGPA of <strong>{formatGpa(needed)}</strong> next semester.</>}</p>}
       </details>
+      </div>
     </div>}
   </section>;
 }

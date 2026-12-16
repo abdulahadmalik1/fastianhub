@@ -13,11 +13,11 @@
 }
 .calculator :is(input, select, button, summary):focus { outline: none; }
 .calculator :is(button, summary, select):focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  outline: 2px solid #245b4233;
+  outline-offset: 1px;
 }
+.tab:focus-visible, .tabActive:focus-visible { outline-offset: -6px; border-radius: 10px; }
 .remove:focus-visible svg { stroke-width: 3; }
-.check:has(input:focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
 .tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -37,16 +37,6 @@
 .tabActive {
   color: var(--ink-1);
   font-weight: 620;
-}
-.tabActive::before {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 8px;
-  vertical-align: .15em;
-  border-radius: 50%;
-  background: var(--accent);
 }
 .panel {
   display: grid;
@@ -123,6 +113,8 @@
   font-weight: 550;
   overflow-wrap: anywhere;
 }
+.suggestionMain.addOwn { justify-content: flex-start; color: var(--accent-dark); }
+.suggestionMain.addOwn > span:first-child { font-size: 16px; line-height: 1; }
 .suggestionMain small { white-space: nowrap; color: var(--ink-2); font-size: 12px; font-weight: 400; }
 .calculator summary {
   display: flex;
@@ -136,6 +128,8 @@
   font-weight: 550;
 }
 .calculator summary::-webkit-details-marker { display: none; }
+/* Tapping a toggle should open it, not select text around it. */
+.calculator summary { -webkit-user-select: none; user-select: none; }
 .calculator details[open] > summary svg:last-child { transform: rotate(180deg); }
 .moreCourses { margin-block: -6px; }
 .moreCourses summary { justify-content: center; }
@@ -157,14 +151,14 @@
   justify-content: center;
   gap: 5px;
   padding: 8px 4px;
-  min-height: 46px;
+  min-height: 42px;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.35;
   border-radius: 9px;
   color: var(--accent);
   background: var(--surface);
-  border: 1px solid var(--control-line);
+  border: 1px solid var(--line);
 }
 .addCourse {
   grid-area: 1 / 1;
@@ -196,6 +190,15 @@
   gap: 0 24px;
 }
 .listFooter:has(.result) { justify-content: space-between; }
+/* The result gets its own line under the list, set apart by a thin rule. */
+.panel > .listFooter:has(.result) { padding-top: 14px; border-top: 1px solid var(--line); }
+/* The SGPA is the main answer: centred and large, with "Clear all" quietly on the right. */
+.panel > .listFooter:has(.result) { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding-top: 18px; }
+.panel > .listFooter:has(.result) > .result { grid-column: 2; }
+.listFooter .result { color: var(--ink-2); font-size: 14px; font-weight: 550; letter-spacing: .04em; }
+.listFooter .result strong { margin-left: 6px; font-size: 30px; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }
+/* Phones: "Select grade" says what the box is, so the extra "Grade" label goes. */
+@media (max-width: 639px) { .gradeField .caption { display: none; } }
 .listFooter .result:only-child { margin-inline: auto; }
 .listFooter :global(.text-button) {
   margin-block: -8px;
@@ -213,7 +216,7 @@
 .row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-areas: "name name" "hours grade";
+  grid-template-areas: "name name" "grade grade";
   align-items: start;
   gap: 12px 10px;
   min-width: 0;
@@ -227,6 +230,17 @@
 .courseNumber { display: none; }
 .hours { grid-area: hours; }
 .gradeField { grid-area: grade; min-width: 0; }
+/* Credit hours: a quiet "− 3 cr +" at the end of the name box ("–" before a course is named). */
+.creditStep { flex: none; display: flex; align-items: center; margin-right: -6px; color: var(--ink-2); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.creditStep > span { min-width: 30px; text-align: center; }
+.creditOwn { display: none; }
+.creditStep button {
+  display: grid; place-items: center; width: 26px; height: 30px; padding: 0;
+  border: 0; border-radius: 6px; background: none; color: var(--ink-3); font-size: 16px; line-height: 1; cursor: pointer;
+}
+.creditStep button:disabled { opacity: .35; cursor: default; }
+.creditStep button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (hover: hover) { .creditStep button:not(:disabled):hover { background: var(--raised); color: var(--ink-1); } }
 .caption {
   display: block;
   margin-bottom: 7px;
@@ -253,8 +267,6 @@
   font-size: 19px;
 }
 .credits span { text-align: center; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
-/* A course from the list: its credit hours are shown, not edited. */
-.credits.creditsFixed { grid-template-columns: 1fr; height: 46px; background: var(--surface-2, #f4f6f2); color: var(--ink-2); }
 .grade { position: relative; display: block; min-width: 0; }
 .grade select, .field input {
   width: 100%;
@@ -289,41 +301,47 @@
 }
 .gradeSet select { color: var(--ink-1); font-weight: 600; }
 .grade option { color: var(--ink-1); background: var(--surface); font-weight: 400; }
-/* Prefer a compact letter grid when the native select can be styled. */
+/* Where the browser allows it, the grade, program and semester lists are a simple, compact menu
+   (one grade per line, soft hover, no blue bar); elsewhere it stays the native list. */
 @supports (appearance: base-select) and selector(select::picker(select)) {
-  .gradeField select, .gradeField select::picker(select) { appearance: base-select; }
-  .gradeField select { align-items: center; }
-  .gradeField select::picker-icon, .gradeField option::checkmark { display: none; }
-  .gradeField select::picker(select) {
-    max-height: min(46dvh, 286px);
-    min-width: 156px;
-    margin-block: 5px;
-    padding: 5px;
+  :is(.gradeField, .planPicker) select, :is(.gradeField, .planPicker) select::picker(select) { appearance: base-select; }
+  :is(.gradeField, .planPicker) select { align-items: center; }
+  :is(.gradeField, .planPicker) select::picker-icon, :is(.gradeField, .planPicker) option::checkmark { display: none; }
+  :is(.gradeField, .planPicker) select::picker(select) {
+    /* Exactly the width of its box, about 6 lines tall, then it scrolls. */
+    width: anchor-size(width);
+    box-sizing: border-box;
+    /* Opens below the box. Near the bottom of the screen it gets shorter to fit (the page
+       also scrolls up a little first); it only flips above when even 4 lines won't fit.
+       The 10px leaves room for its margin, so it does not count as overflowing. */
+    max-height: min(100% - 10px, 172px);
+    min-height: 116px;
+    margin-block: 4px;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block;
+    position-try-order: normal; /* the browser default picks the roomier side, which put it above */
+    padding: 3px;
     background: var(--surface);
-    border: 1px solid var(--control-line);
-    border-radius: 12px;
-    box-shadow: 0 6px 18px #13292212;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 6px 16px #13292214;
     scrollbar-width: thin;
     overflow-y: auto;
   }
-  .gradeField select:open::picker(select) {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2px;
+  :is(.gradeField, .planPicker) option {
+    padding: 4px 9px;
+    font-size: 13px;
+    line-height: 19px;
+    border-radius: 5px;
+    color: var(--ink-1);
+    background: none;
+    outline: none;
+    white-space: normal; /* a long program name wraps instead of being cut off */
   }
-  .gradeField option {
-    display: grid;
-    place-items: center;
-    min-height: 42px;
-    padding: 0;
-    font-size: 14px;
-    border-radius: 7px;
-  }
-  .gradeField option:first-child { grid-column: 1 / -1; font-size: 13px; color: var(--ink-2); }
-  .gradeField option:checked { font-weight: 700; }
-  .gradeField option:hover { background: #f6f6f6; }
-  .gradeField option:focus { outline: none; }
-  .gradeField option:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+  .gradeField option:first-child { color: var(--ink-3); }
+  /* The chosen one is green; the one under the mouse or keyboard gets a soft background. */
+  :is(.gradeField, .planPicker) option:checked { font-weight: 600; color: var(--accent-dark); }
+  :is(.gradeField, .planPicker) option:is(:hover, :focus-visible):not(:checked) { background: var(--raised); }
 }
 .remove { position: absolute; top: -6px; right: -10px; width: 44px; height: 32px; color: var(--ink-3); }
 
@@ -374,14 +392,28 @@
 .repeats li { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--raised); padding-block: 5px; }
 .repeats .grade { flex: 0 0 120px; }
 .repeats .hint { padding-block: 6px 14px; }
-.check { display: flex; align-items: center; flex: 1; gap: 9px; font-size: 13px; min-height: 44px; overflow-wrap: anywhere; cursor: pointer; }
-.check input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+/* CGPA tab: one box with this semester and the new CGPA side by side,
+   then "Repeating a course?" and "Plan next semester" as rows inside it. */
+.summary { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; }
+.summaryStats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.summaryStats > div { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 10px 8px 8px; text-align: center; }
+.summaryStats > div + div { border-left: 1px solid var(--line); }
+.summaryStats span { color: var(--ink-2); font-size: 12px; }
+.summaryStats strong { color: var(--ink-1); font-size: 21px; font-weight: 650; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.summaryStats small { min-height: 24px; display: grid; place-items: center; color: var(--ink-3); font-size: 12px; }
+.summaryStats :global(.text-button) { min-height: 24px; padding: 0 4px; font-size: 12px; font-weight: 600; text-decoration: none; }
+.summary.summary > details { margin: 0; padding-inline: 16px; border-top: 1px solid var(--line); }
+.summary > details > summary { min-height: 42px; }
+.summary > details[open] { padding-bottom: 16px; }
+.summary > details[open] > summary { margin-bottom: 2px; }
+.summary .planner .plan { margin-top: 12px; }
+.summary .planner .fields { margin-top: 0; }
 .plan { padding: 14px; color: var(--accent-dark); background: var(--accent-soft); border-radius: 10px; font-size: 14px; line-height: 1.6; }
 
 @media (hover: hover) {
   .tab:hover, .calculator summary:hover { color: var(--accent-dark); }
   .addCourse:hover, .quickActions summary:hover { background: #f6f6f5; }
-  .remove:hover { color: #a13225; background: #fcf0ed; }
+  .remove:hover { color: var(--ink-1); background: #f6f6f5; }
 }
 @media (max-width: 359px) {
   .calculator { --inset: 12px; }
@@ -398,31 +430,71 @@
 @media (max-width: 639px) {
   .rows[data-initial] > .row:nth-child(n + 2),
   .rows[data-initial] .remove,
-  .nameLabel { display: none; }
-  .courseNumber { display: inline; }
-  .rows { --course-gap: 16px; gap: var(--course-gap); }
-  .row { row-gap: 9px; }
-  .row + .row {
-    border-top: 1px solid var(--line);
-    padding-top: var(--course-gap);
-  }
-  .rowName .caption { font-size: 14px; font-weight: 600; margin-bottom: 7px; }
-  .remove { grid-area: name; top: -7px; height: 34px; }
+  .nameLabel, .courseNumber { display: none; }
   .calculator .addCourse { scroll-margin-bottom: 12px; }
-  .caption { margin-bottom: 5px; }
-  .hours .caption, .gradeField .caption {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--ink-2);
+
+  /* Phones: each course is a small two-line group with no labels: the course name
+     on top (full width, so the name shows), credit hours and grade side by side under it. */
+  .tab, .tabActive { min-height: 42px; padding-block: 8px; font-size: 13px; }
+  .panel { row-gap: 12px; }
+  .rows { --course-gap: 12px; gap: var(--course-gap); }
+  .row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas: "name name name" "credits grade remove";
+    gap: 6px 0;
+    align-items: center;
   }
+  .row + .row { border-top: 1px solid var(--line); padding-top: var(--course-gap); }
+  .caption { display: none; }
+  .remove { position: static; grid-area: remove; width: 30px; height: 36px; margin: 0 -6px 0 2px; }
+  .remove[data-idle] { display: none; }
+  .searchArea :global(.search-wrap) { min-height: 36px; gap: 8px; padding-inline: 11px; border-radius: 8px; }
+  .searchArea :global(.search-input) { min-height: 34px; }
+  .creditInBox { display: none; }
+  .creditOwn {
+    grid-area: credits;
+    display: flex;
+    justify-content: space-between;
+    height: 36px;
+    margin: 0 6px 0 0;
+    padding-inline: 4px;
+    border: 1px solid var(--control-line);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--ink-1);
+  }
+  .creditOwn:not([role]) { justify-content: flex-start; padding-inline: 11px; color: var(--ink-3); font-size: 16px; }
+  .creditOwn button { width: 30px; height: 30px; font-size: 16px; }
+  .gradeField { grid-area: grade; }
+  .grade select { height: 36px; padding-inline: 11px 26px; border-radius: 8px; font-size: 16px; white-space: nowrap; }
+
+  .quickActions { --action-gap: 8px; }
+  .addCourse, .quickActions summary { min-height: 34px; padding-block: 5px; border-radius: 8px; font-size: 12px; }
+  .addCourse span { font-size: 15px; }
+  /* Autofill: program on its own line, then semester and a slim button side by side. */
+  .planPicker { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; padding-top: 12px; }
+  .planPicker > .field:first-child { grid-column: 1 / -1; }
+  .planPicker .field { gap: 4px; font-size: 12px; line-height: 16px; }
+  .planPicker select { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .planPicker :global(.primary-button) { min-height: 36px; padding-block: 6px; font-size: 13px; border-radius: 8px; }
+
+  .listFooter .result strong { font-size: 22px; }
+  .panel > .listFooter:has(.result) { padding-top: 10px; }
+
+  /* CGPA tab on phones: slimmer boxes and tighter spacing. */
+  .field { gap: 5px; }
+  .field input { height: 36px; border-radius: 8px; }
+  .fields { gap: 8px; }
+  .fields + .hint { margin-top: -8px; }
+  .summaryStats > div { padding: 6px 6px 4px; }
+  .summaryStats strong { font-size: 18px; line-height: 1.25; }
+  .summaryStats small, .summaryStats :global(.text-button) { min-height: 20px; }
+  .summary.summary > details { padding-inline: 14px; }
+  .summary > details > summary { min-height: 36px; }
+  .summary > details[open] { padding-bottom: 14px; }
 }
 @media (max-width: 639px) and (max-height: 740px) {
   .calculator { --inset: 12px; }
-  .tab, .tabActive { min-height: 44px; }
-  .panel { row-gap: 8px; }
-  .row { row-gap: 7px; }
-  .caption { margin-bottom: 3px; }
-  .rows { --course-gap: 12px; }
   .prompt { padding-top: 10px; }
 }
 @media (min-width: 640px) {
@@ -431,18 +503,26 @@
   .quickActions { --action-gap: 12px; }
   .addCourse, .quickActions summary { font-size: 14px; gap: 8px; }
   .prompt { padding-top: 20px; font-size: 14px; }
-  .planPicker { grid-template-columns: minmax(0, 1fr) 150px 132px; margin-top: 22px; padding-top: 22px; }
+  .planPicker { grid-template-columns: minmax(0, 1fr) 124px 108px; margin-top: 22px; padding-top: 22px; }
+  .planPicker select { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row {
-    grid-template-columns: minmax(0, calc(50% - 6px)) minmax(126px, .46fr) minmax(144px, .54fr);
-    grid-template-areas: "name hours grade";
-    gap: 12px;
+    grid-template-columns: minmax(0, 1fr) 136px;
+    grid-template-areas: "name grade";
+    gap: 10px;
+    /* Room for the × is always kept, so the grade box never shifts when the × appears. */
+    padding-right: 40px;
   }
-  .row:has(.remove) { padding-right: 42px; }
+  /* Slimmer boxes on PC: 40px tall, same for course, grade and the CGPA fields. */
+  .searchArea :global(.search-wrap) { min-height: 40px; border-radius: 9px; }
+  .searchArea :global(.search-input) { min-height: 38px; }
+  .grade select, .field input { height: 40px; border-radius: 8px; }
+  .addCourse, .quickActions summary { min-height: 40px; }
+  .planPicker :global(.primary-button) { min-height: 40px; }
   .row + .row { margin-top: 12px; }
   .row + .row .caption { display: none; }
-  .row .remove { top: 28px; right: -6px; height: 44px; }
-  .row + .row .remove { top: 1px; }
+  .row .remove { top: 27px; right: -6px; height: 40px; }
+  .row + .row .remove { top: 0; }
   .searchArea :global(.search-input), .grade select { font-size: 14px; }
-  .fields { gap: 16px; }
+  .fields { gap: 12px; }
   .hint, .warning { font-size: 13px; }
 }

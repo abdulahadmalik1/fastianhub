@@ -9,7 +9,7 @@ import { pageMetadata } from '@/lib/seo';
 import { SITE_NAME, SITE_URL } from '@/lib/site-config';
 
 const title = 'FAST NUCES GPA & CGPA Calculator (SGPA, CGPA) | FastianHub';
-const description = 'Free FAST NUCES GPA & CGPA calculator. Search your courses or autofill your semester and credit hours fill in. Handles repeats and plans your target CGPA.';
+const description = 'Free FAST NUCES GPA & CGPA calculator. Search your courses or autofill your semester and credit hours fill in. Also works out your CGPA and the SGPA you need for a target CGPA.';
 const path = '/gpa-calculator';
 const url = `${SITE_URL}${path}`;
 
@@ -18,7 +18,7 @@ export const metadata = pageMetadata(title, description, path);
 const faqs: { q: string; a: string }[] = [
   { q: 'How is GPA calculated at FAST NUCES?', a: 'Multiply each course’s grade points by its credit hours, add them up, and divide by the total credit hours. That gives your semester GPA (SGPA). Your CGPA is the same calculation over every course you have taken. Theory and lab are separate courses with their own grades, so a 3+1 course counts as a 3 credit hour course and a 1 credit hour lab.' },
   { q: 'What is the difference between SGPA and CGPA?', a: 'SGPA (semester GPA) uses only one semester’s courses. CGPA (cumulative GPA) uses every course you have taken so far, weighted by credit hours, so one strong or weak semester moves it less as your credit hours grow.' },
-  { q: 'How does repeating a course change my CGPA at FAST?', a: 'Only your most recent attempt counts, even if it is lower than the first one. The old attempt’s grade points and credit hours come out of your CGPA. In the calculator’s CGPA tab, open “Repeating a course?”, tick the course and pick your old grade.' },
+  { q: 'How does repeating a course change my CGPA at FAST?', a: 'Only your most recent attempt counts, even if it is lower than the first one. The old attempt’s grade points and credit hours come out of your CGPA. To see the effect, take the old attempt out of your previous CGPA and credit hours before entering them.' },
   { q: 'What SGPA do I need to raise my CGPA?', a: 'Required SGPA = (target CGPA × total credit hours after next semester − current CGPA × completed credit hours) ÷ next semester’s credit hours. For example, going from a 3.20 CGPA over 67 credit hours to 3.30 with 17 credit hours next semester needs (3.30 × 84 − 3.20 × 67) ÷ 17 = 3.69. Use “Plan next semester” in the CGPA tab to work it out.' },
   { q: 'How many credit hours is a semester at FAST?', a: 'Most FAST undergraduate semesters are 15 to 19 credit hours; across the 2026 study plans they range from 14 to 20. A BS Computer Science degree is 133 credit hours plus a 1 credit hour internship. “Autofill courses” in the calculator fills in your program’s courses and credit hours for any semester.' },
   { q: 'How do I convert my FAST CGPA to a percentage?', a: 'FAST does not publish an official conversion, and transcripts show only GPA. Most forms accept the simple proportional estimate: percentage = CGPA ÷ 4 × 100, so a 3.20 CGPA is about 80%. If an employer or university needs an official equivalence, ask which formula they use.' },
@@ -40,7 +40,6 @@ export default function GpaCalculatorPage() {
         'SGPA calculator with FAST course search and credit hours',
         'Autofill courses from FAST 2026 study plans for 12 programs',
         'CGPA calculator from previous CGPA and credit hours',
-        'Repeated courses replace the old attempt, as FAST rules require',
         'Target CGPA planner for next semester',
       ],
       dateModified: '2026-12-13',
@@ -68,11 +67,11 @@ export default function GpaCalculatorPage() {
     <main className={styles.main}>
       <div className={styles.firstView}>
         <header className={styles.intro}>
-          <h1>FAST NUCES GPA &amp; CGPA Calculator</h1>
-          <p className={styles.lead}>Select your grades to see your GPA.</p>
+          <h1>FAST NUCES <span className={styles.keep}>GPA &amp; CGPA Calculator</span></h1>
+          <p className={styles.lead}>Pick your courses and grades to see your GPA.</p>
         </header>
 
-        <div id="calculator"><GpaCalculator /></div>
+        <div id="calculator" className={styles.calcWrap}><GpaCalculator /></div>
         <a className={styles.more} href="#formula">How it works <Icon name="arrow" size={17} /></a>
       </div>
 
@@ -96,7 +95,7 @@ export default function GpaCalculatorPage() {
           <p>SGPA = 53.33 ÷ 15 = <strong>3.56</strong>. With a previous CGPA of 3.10 over 52 credit hours, the new CGPA is (3.10 × 52 + 53.33) ÷ 67 = <strong>3.20</strong>.</p>
         </section>
 
-        <section aria-labelledby="questions">
+        <section aria-labelledby="questions" className={styles.foldAlways}>
           <h2 id="questions">Questions</h2>
           <FaqToggle />
           <div className={styles.faqs}>
