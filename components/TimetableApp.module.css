@@ -875,3 +875,11 @@ main:has(> .aboutTimetable) { padding-bottom: 0; }
   /* Done: a compact button centred under the form, not a full-width bar. */
   .setup > button { align-self: center; width: 160px; min-width: 0; min-height: 0; height: 32px; padding: 0 16px; margin-top: 4px; border-radius: 8px; font-size: 12.5px; }
 }
+
+/* Phones: a smaller, simpler open dropdown list. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  @media (max-width: 639px) {
+    .setup .select select::picker(select) { padding: 2px; border-color: #e6e9e3; border-radius: 7px; box-shadow: 0 6px 18px #1f2a2414; }
+    .setup .select option { padding: 4px 10px; font-size: 13px; line-height: 18px; border-radius: 5px; }
+  }
+}
