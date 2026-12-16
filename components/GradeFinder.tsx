@@ -20,7 +20,8 @@ export default function GradeFinder() {
   const cutoffs = scheme === 'absolute' ? absoluteCutoffs : average !== null ? relativeCutoffs(average) : null;
   const grade = cutoffs && score !== null ? gradeFor(score, cutoffs) : null;
 
-  const boundaries = cutoffs && <details className={styles.repeats} open={scheme === 'relative'}>
+  // Starts hidden, and switching scheme folds it again (the key gives each scheme a fresh, closed one).
+  const boundaries = cutoffs && <details key={scheme} className={styles.repeats}>
     {/* Centred text that says what tapping does; no arrow. */}
     <summary><span>Show boundaries</span><span>Hide boundaries</span></summary>
     <div className={`${page.tableWrap} ${grading.fit}`}>
@@ -48,7 +49,11 @@ export default function GradeFinder() {
           <output className={grading.gradeBox} aria-live="polite">{grade ?? '–'}</output>
         </div>}
       </div>
-      {scheme === 'absolute' && <p className={styles.hint}>{`Fixed bands that do not depend on the class. Your course outline says which scheme your teacher uses.${score !== null && Math.round(score) !== score ? ` Your ${score}% is rounded to ${Math.round(score)}% first.` : ''}`}</p>}
+      {/* Absolute: the note and the boundaries toggle sit together in one box, like the relative result. */}
+      {scheme === 'absolute' && <div className={grading.resultBox}>
+        <p className={grading.boxNote}>{`Fixed bands that do not depend on the class.${score !== null && Math.round(score) !== score ? ` Your ${score}% is rounded to ${Math.round(score)}% first.` : ''}`}</p>
+        {boundaries}
+      </div>}
 
       {/* Relative: grade, points and the boundaries toggle sit together in one box. */}
       {scheme === 'relative' && grade && score !== null ? <div className={grading.resultBox}>
@@ -59,8 +64,17 @@ export default function GradeFinder() {
         </div>
         {boundaries}
       </div> : <>
-        {((marks && score === null) || (scheme === 'relative' && mca && average === null)) && <p className={styles.prompt} aria-live="polite">Enter percentages from 0 to 100.</p>}
-        {boundaries}
+        {((marks && score === null) || (scheme === 'relative' && mca && average === null))
+          ? <p className={styles.prompt} aria-live="polite">Enter percentages from 0 to 100.</p>
+          : scheme === 'relative' && <div className={grading.resultBox} aria-hidden="true">
+            {/* Relative before both numbers are in: the empty result, so the box keeps its shape. */}
+            <div className={`${styles.result} ${grading.resultEmpty}`}>
+              <div className={styles.resultMain}><span>Your grade</span><strong>–</strong></div>
+              <div className={styles.resultMain}><span>Grade points</span><strong>–</strong></div>
+            </div>
+            <p className={grading.boundaryNote}>Show boundaries</p>
+          </div>}
+        {scheme === 'relative' && boundaries}
       </>}
     </div>
   </section>;

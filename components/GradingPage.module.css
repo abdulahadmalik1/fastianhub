@@ -12,15 +12,22 @@
 /* Relative result: one box with grade and points side by side, and the
    boundaries toggle as its bottom row. */
 .resultBox { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.resultBox > [aria-live] { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
-.resultBox > [aria-live] > div { flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; }
-.resultBox > [aria-live] > div + div { border-left: 1px solid var(--line); }
-.resultBox > [aria-live] > div span { font-size: 12px; }
-.resultBox > [aria-live] > div strong { margin: 0; font-size: 20px; }
-.resultBox > [aria-live] > p { grid-column: 1 / -1; padding: 0 12px 10px; font-size: 12px; }
+.resultBox > div:first-child { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.resultBox > div:first-child > div { flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; }
+.resultBox > div:first-child > div + div { border-left: 1px solid var(--line); }
+.resultBox > div:first-child > div span { font-size: 12px; }
+.resultBox > div:first-child > div strong { margin: 0; font-size: 20px; }
+.resultBox > div:first-child > p { grid-column: 1 / -1; padding: 0 12px 10px; font-size: 12px; }
 .finder.finder .resultBox > details { margin: 0; border-top: 1px solid var(--line); }
 .finder.finder .resultBox summary { min-height: 42px; margin: 0; }
 .resultBox .fit { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+/* Relative tab before both numbers are in: the result box with dashes, muted. */
+.resultEmpty strong { color: var(--ink-3); }
+/* Absolute: the note as the box's top row. */
+.boxNote { padding: 11px 12px; color: var(--ink-2); font-size: 12px; text-align: center; text-wrap: balance; }
+@media (max-width: 599px) { .boxNote { padding: 7px 10px; } }
+.boundaryNote { display: grid; place-items: center; min-height: 42px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 13px; font-weight: 600; }
+@media (max-width: 599px) { .boundaryNote { min-height: 32px; } }
 /* Grade finder tabs: no underline when tapped; bold text marks the chosen one. */
 .finder.finder [role='tab']:focus-visible { text-decoration: none; color: var(--accent-dark); }
 /* Phones: a smaller, simpler form (shorter tabs and boxes, tighter spacing). */
@@ -34,9 +41,9 @@
 }
 /* Phones: one slim line per half ("Your grade A+"), and a shorter toggle row. */
 @media (max-width: 599px) {
-  .resultBox > [aria-live] > div { flex-direction: row; align-items: baseline; justify-content: center; gap: 6px; padding: 9px 6px; }
-  .resultBox > [aria-live] > div strong { font-size: 16px; }
-  .finder.finder .resultBox summary { min-height: 38px; }
+  .resultBox > div:first-child > div { flex-direction: row; align-items: baseline; justify-content: center; gap: 6px; padding: 5px 6px; }
+  .resultBox > div:first-child > div strong { font-size: 16px; }
+  .finder.finder .resultBox summary { min-height: 32px; }
 }
 /* Grade finder tabs: the bold text marks the chosen scheme; no dot. */
 .finder [role='tab']::before { content: none; }
@@ -102,4 +109,6 @@
 @media (max-width: 639px) {
   .finder [role='tabpanel'] { padding-bottom: 22px; }
   .finder.finder { margin-bottom: 8px; }
+  /* Both tabs start the same height, so switching scheme does not resize the box. */
+  .finder.finder [role='tabpanel'] { box-sizing: border-box; min-height: 178px; align-content: start; }
 }
