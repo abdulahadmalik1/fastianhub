@@ -63,7 +63,7 @@ export default function GradingSystemPage() {
     </div></header>
 
     <main className={styles.main}>
-      <div className={styles.firstView}>
+      <div className={`${styles.firstView} ${grading.top}`}>
         <header className={styles.intro}>
           <h1>FAST NUCES Grading System</h1>
           <p className={styles.lead}><span className={grading.leadLong}>Grade points, absolute and relative grading, and how the class MCA sets your grade. Enter your marks to find your grade.</span><span className={grading.leadShort}>Enter your marks to find your FAST grade.</span></p>
