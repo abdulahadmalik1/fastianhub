@@ -9,11 +9,11 @@
 .finder.finder [role='tabpanel'] > details { margin-block: -12px; }
 .finder.finder [role='tabpanel'] > details[open] { margin-bottom: 0; }
 .finder.finder [role='tabpanel'] > details[open] > summary { margin-bottom: 4px; }
-/* Relative result: one box with grade and points side by side, and the
-   boundaries toggle as its bottom row. */
+/* Relative result: one box with grade and points side by side ("Your grade B"),
+   and the boundaries toggle as its bottom row; as tall as the absolute box. */
 .resultBox { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .resultBox > div:first-child { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
-.resultBox > div:first-child > div { flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; }
+.resultBox > div:first-child > div { flex-direction: row; align-items: baseline; justify-content: center; gap: 8px; padding: 8.5px 8px; }
 .resultBox > div:first-child > div + div { border-left: 1px solid var(--line); }
 .resultBox > div:first-child > div span { font-size: 12px; }
 .resultBox > div:first-child > div strong { margin: 0; font-size: 20px; }
