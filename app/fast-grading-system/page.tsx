@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import GradeFinder from '@/components/GradeFinder';
+import FaqToggle from '@/components/FaqToggle';
 import Icon from '@/components/Icon';
 import StructuredData from '@/components/StructuredData';
 import styles from '@/components/GpaPage.module.css';
@@ -65,17 +66,17 @@ export default function GradingSystemPage() {
       <div className={styles.firstView}>
         <header className={styles.intro}>
           <h1>FAST NUCES Grading System</h1>
-          <p className={styles.lead}>Grade points, absolute and relative grading, and how the class MCA sets your grade. Enter your marks to find your grade.</p>
+          <p className={styles.lead}><span className={grading.leadLong}>Grade points, absolute and relative grading, and how the class MCA sets your grade. Enter your marks to find your grade.</span><span className={grading.leadShort}>Enter your marks to find your FAST grade.</span></p>
         </header>
         <div id="grade-finder" className={grading.finder}><GradeFinder /></div>
-        <a className={styles.more} href="#scale">Grading scheme <Icon name="arrow" size={17} /></a>
+        <a className={`${styles.more} ${grading.schemeLink}`} href="#scale">Grading scheme <Icon name="arrow" size={17} /></a>
       </div>
 
       <article className={styles.guide}>
         <section aria-labelledby="scale">
           <h2 id="scale">FAST grading scale and grade points</h2>
           <p>Every course gets a letter grade worth a fixed number of grade points on a 4.00 scale. Your SGPA and CGPA are the credit-hour-weighted averages of these points.</p>
-          <div className={`${styles.tableWrap} ${grading.fit}`}>
+          <div className={`${styles.tableWrap} ${grading.fit} ${grading.scale}`}>
             <table>
               <thead><tr><th scope="col">Grade</th><th scope="col">Grade points</th><th scope="col">Meaning</th></tr></thead>
               <tbody>{gradeTable.map(row => <tr key={row.grade}><th scope="row">{row.grade}</th><td>{row.points}</td><td>{row.meaning}</td></tr>)}</tbody>
@@ -93,7 +94,7 @@ export default function GradingSystemPage() {
         <section aria-labelledby="absolute">
           <h2 id="absolute">Absolute grading: marks to grade</h2>
           <p>In absolute grading, your grade depends only on your own marks. The class average does not matter.</p>
-          <div className={`${styles.tableWrap} ${grading.fit}`}>
+          <div className={`${styles.tableWrap} ${grading.fit} ${grading.scale} ${grading.marks}`}>
             <table>
               <thead><tr><th scope="col">Grade</th><th scope="col">Total marks</th><th scope="col">Grade points</th></tr></thead>
               <tbody>{absolute.map(row => <tr key={row.grade}><th scope="row">{row.grade}</th><td>{row.range}</td><td>{gradeTable.find(grade => grade.grade === row.grade)?.points}</td></tr>)}</tbody>
@@ -144,6 +145,7 @@ export default function GradingSystemPage() {
 
         <section aria-labelledby="questions">
           <h2 id="questions">Questions</h2>
+          <FaqToggle />
           <div className={styles.faqs}>
             {faqs.map(faq => <details key={faq.q}><summary>{faq.q}<Icon name="chevron" size={16} /></summary><p>{faq.a}</p></details>)}
           </div>

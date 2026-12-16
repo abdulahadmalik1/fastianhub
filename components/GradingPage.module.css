@@ -1,10 +1,60 @@
 /* Only what the grading page adds to GpaPage.module.css. */
 /* The grade finder has one or two fields, so it stays narrower than the GPA calculator. */
 .finder.finder { width: min(100%, 460px); }
-.finder tr[aria-current='true'] { background: var(--accent-soft); color: var(--accent-dark); font-weight: 650; }
+/* "Show / Hide" (the grade boundaries): one centred text toggle. */
+.finder.finder summary { justify-content: center; text-decoration: none; }
+.finder details:not([open]) > summary span:nth-child(2), .finder details[open] > summary span:first-child { display: none; }
+/* Even rhythm: the toggle's 44px tap area hides ~12px of space above and below its
+   text, so pull it in to match the 16px gaps between the other rows. */
+.finder.finder [role='tabpanel'] > details { margin-block: -12px; }
+.finder.finder [role='tabpanel'] > details[open] { margin-bottom: 0; }
+.finder.finder [role='tabpanel'] > details[open] > summary { margin-bottom: 4px; }
+/* Relative result: one box with grade and points side by side, and the
+   boundaries toggle as its bottom row. */
+.resultBox { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.resultBox > [aria-live] { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.resultBox > [aria-live] > div { flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; }
+.resultBox > [aria-live] > div + div { border-left: 1px solid var(--line); }
+.resultBox > [aria-live] > div span { font-size: 12px; }
+.resultBox > [aria-live] > div strong { margin: 0; font-size: 20px; }
+.resultBox > [aria-live] > p { grid-column: 1 / -1; padding: 0 12px 10px; font-size: 12px; }
+.finder.finder .resultBox > details { margin: 0; border-top: 1px solid var(--line); }
+.finder.finder .resultBox summary { min-height: 42px; margin: 0; }
+.resultBox .fit { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+/* Grade finder tabs: no underline when tapped; bold text marks the chosen one. */
+.finder.finder [role='tab']:focus-visible { text-decoration: none; color: var(--accent-dark); }
+/* Phones: a smaller, simpler form (shorter tabs and boxes, tighter spacing). */
+@media (max-width: 599px) {
+  .finder.finder [role='tab'] { min-height: 48px; font-size: 14px; }
+  .finder.finder [role='tabpanel'] { gap: 16px; padding: 16px 18px 18px; }
+  .finder.finder [role='tabpanel'] > div:first-child { column-gap: 12px; }
+  .finder.finder label { gap: 6px; }
+  .finder.finder :is(input, output) { height: 38px; }
+  .finder.finder [role='tabpanel'] > p { margin-top: -2px; font-size: 12px; }
+}
+/* Phones: one slim line per half ("Your grade A+"), and a shorter toggle row. */
+@media (max-width: 599px) {
+  .resultBox > [aria-live] > div { flex-direction: row; align-items: baseline; justify-content: center; gap: 6px; padding: 9px 6px; }
+  .resultBox > [aria-live] > div strong { font-size: 16px; }
+  .finder.finder .resultBox summary { min-height: 38px; }
+}
+/* Grade finder tabs: the bold text marks the chosen scheme; no dot. */
+.finder [role='tab']::before { content: none; }
+/* Grade finder boundaries: plain header row with darker text, no tinted band. */
+.finder.finder thead { background: none; color: var(--ink-1); }
+/* "Grading scheme ↓": same space above (to the form) and below (to the first heading). */
+.schemeLink.schemeLink { margin-bottom: -10px; }
+@media (min-width: 640px) { .schemeLink.schemeLink { margin-bottom: -21px; } }
+/* Phones get a one-line intro; PC keeps the full one. */
+.leadShort { display: none; }
+@media (max-width: 599px) {
+  .leadLong { display: none; }
+  .leadShort { display: inline; }
+}
+.finder tr[aria-current='true'] { color: var(--ink-1); font-weight: 650; }
 .wide table { min-width: 680px; }
 .wide.wide :is(th, td) { padding-inline: 8px; }
-.list { display: grid; gap: 10px; padding-left: 20px; list-style: disc; color: var(--ink-2); font-size: 14px; line-height: 1.7; }
+.list { margin: 0; display: grid; gap: 10px; padding-left: 20px; list-style: disc; color: var(--ink-2); font-size: 14px; line-height: 1.7; }
 .list li::marker { color: var(--accent); }
 /* Live grade on the absolute tab: looks like the marks box beside it, but is not editable. */
 .gradeBox {
@@ -28,6 +78,21 @@
   .fit.fit td:last-child { text-wrap: balance; }
   .wide.wide table { font-size: 12px; }
   .wide.wide tr > * { padding-inline: 8px; }
+}
+/* Phones: the grade scale reads like a price list: grade and meaning on the
+   left, points on the right edge, so every row spans the full width. */
+@media (max-width: 599px) {
+  .scale.scale tr { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 10px 14px; }
+  .scale.scale tr > * { width: auto; padding: 0; text-align: left; }
+  /* The points column always sits on the right edge, whichever column it is in the markup. */
+  .scale.scale tr > :nth-child(2) { order: 3; text-align: right; font-weight: 600; }
+  .scale.scale tr > :last-child { order: 2; text-wrap: pretty; }
+  .scale.scale.marks tr > :nth-child(2) { order: 2; text-align: left; font-weight: 400; }
+  .scale.scale.marks tr > :last-child { order: 3; text-align: right; font-weight: 600; }
+  .scale.scale.marks tbody td:nth-child(2) { color: var(--ink-2); }
+  .scale.scale.marks tbody td:last-child { color: inherit; }
+  .scale.scale tbody td:last-child { color: var(--ink-2); }
+  .scale.scale tbody th { font-weight: 650; }
 }
 /* Phones: give the finder the same breathing room below as above. */
 @media (max-width: 639px) {

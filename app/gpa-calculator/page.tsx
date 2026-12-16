@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import GpaCalculator from '@/components/GpaCalculator';
+import FaqToggle from '@/components/FaqToggle';
 import Icon from '@/components/Icon';
 import StructuredData from '@/components/StructuredData';
 import styles from '@/components/GpaPage.module.css';
@@ -97,6 +98,7 @@ export default function GpaCalculatorPage() {
 
         <section aria-labelledby="questions">
           <h2 id="questions">Questions</h2>
+          <FaqToggle />
           <div className={styles.faqs}>
             {faqs.map(faq => <details key={faq.q}><summary>{faq.q}<Icon name="chevron" size={16} /></summary><p>{faq.a}</p></details>)}
           </div>
