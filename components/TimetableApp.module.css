@@ -250,6 +250,45 @@ main:has(> .aboutTimetable) { padding-bottom: 0; }
   text-overflow: ellipsis;
   cursor: pointer;
 }
+/* Where the browser allows it, the open list is a small menu under its box, as wide as the box,
+   exactly as tall as its choices (at most about 9 lines, then it scrolls). Near the bottom
+   of the screen it gets shorter to fit; the page never moves.
+   The 10px leaves room for its margin, so it does not count as overflowing. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  .select select, .select select::picker(select) { appearance: base-select; }
+  .select select { display: flex; align-items: center; }
+  .select select::picker-icon, .select option::checkmark { display: none; }
+  .select select::picker(select) {
+    width: anchor-size(width);
+    box-sizing: border-box;
+    max-height: min(100% - 10px, 232px);
+    margin-block: 4px;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block;
+    position-try-order: normal;
+    padding: 3px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 6px 16px #13292214;
+    scrollbar-width: none; /* no grey Windows scrollbar; the wheel and touch still scroll it */
+    overflow-y: auto;
+  }
+  .select option {
+    padding: 5px 10px;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    border-radius: 5px;
+    color: var(--ink-1);
+    background: none;
+    outline: none;
+  }
+  /* The "Select" placeholder is not a real choice, so the open list leaves it out. */
+  .select option[value=''] { display: none; }
+  .select option:checked { font-weight: 600; color: var(--accent-dark); }
+  .select option:is(:hover, :focus-visible):not(:checked) { background: var(--raised); }
+}
 .select select:disabled {
   color: var(--ink-3);
   -webkit-text-fill-color: currentColor;
@@ -758,7 +797,16 @@ main:has(> .aboutTimetable) { padding-bottom: 0; }
   .aboutToggle:checked + .aboutMore svg { transform: rotate(180deg); }
   .aboutToggle:focus-visible + .aboutMore { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
   .aboutToggle:not(:checked) ~ div { display: none; }
-  .aboutToggle:checked ~ div { border-top: 1px solid var(--line); }
+  /* Opened: the questions sit in their own white card, a little below the toggle, with room to breathe. */
+  .aboutToggle:checked ~ div { margin-top: 22px; }
+  .aboutTimetable section > div:has(> details) {
+    padding: 2px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .aboutTimetable :global(details) summary { min-height: 46px; padding-block: 10px; gap: 12px; }
+  .aboutTimetable :global(details) p, .aboutTimetable .answer { padding-bottom: 14px; }
 
 }
 @media (max-width: 519px) {
@@ -774,4 +822,37 @@ main:has(> .aboutTimetable) { padding-bottom: 0; }
 @media (max-width: 359px) {
   .select select { padding-inline: 9px 26px; }
   .select::after { right: 11px; }
+}
+
+
+/* Phones: a lighter section form (same layout and height). White fields with a faint
+   outline, quiet labels, a thin arrow, and no rule under the heading. */
+@media (max-width: 639px) {
+  .setup .setupIntro { border-bottom: 0; padding-bottom: 0; }
+  .setupIntro span { color: var(--ink-3); }
+  .setup .field { color: var(--ink-3); font-size: 11px; font-weight: 500; letter-spacing: .01em; }
+  .setup .select select { border-color: #e3e7e0; background: var(--surface); color: var(--ink-1); font-size: 14px; }
+  .setup .select select:focus-visible { border-color: #245b4259; }
+  .setup .select select:open { border-color: #245b4259; }
+  .setup .select select:disabled { color: var(--ink-3); }
+  .setup .select::after { width: 6px; height: 6px; border-width: 1.3px; color: var(--ink-3); }
+  /* A little shorter than the timetable box, with slightly slimmer fields. */
+  .panel:has(> .setup):not(:has(> .scheduleBar)) { min-height: calc(var(--phone-box) - 70px); }
+  .setup .select select { height: 34px; border-radius: 7px; border-color: #e8ebe5; padding-inline: 10px 28px; font-size: 13.5px; color: #2b332e; }
+  .setup .select::after { right: 11px; }
+  .setup > button { min-height: 38px; }
+}
+
+/* Done waits until the section (and lab group) is picked. */
+.setup > button:disabled { opacity: .45; cursor: default; pointer-events: none; }
+
+/* Phones: a little more room between the site header and "FAST NUCES ISLAMABAD". */
+@media (max-width: 639px) {
+  .intro { padding-top: 12px; }
+  .syncStatus { top: 12px; }
+  /* The form box fits its fields with even, fixed gaps (no stretched space). */
+  .panel:has(> .setup):not(:has(> .scheduleBar)) { min-height: 0; }
+  .setup { justify-content: flex-start; gap: 22px; }
+  .setup .mobileBatch { margin-top: -6px; }
+  .setup > button { margin-top: 6px; }
 }

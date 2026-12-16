@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import FilterSelect from '@/components/FilterSelect';
 import Icon from '@/components/Icon';
 import styles from '@/components/TimetableApp.module.css';
-import { batchLabel as labelFor, labGroups, pickableGroups, sectionsOf as sectionsFor } from '@/lib/timetable/helpers';
+import { batchLabel as labelFor, labGroups, pickableGroups, sectionsOf as sectionsFor, labGroupLabel } from '@/lib/timetable/helpers';
 import { syncStatus } from '@/lib/timetable/sync-status';
 import type { Timetable, TimetableClass } from '@/lib/timetable/types';
 
@@ -172,9 +172,17 @@ export default function TimetableApp({ data: initialData, courseLinks: initialLi
   const labsOf = (key: string, section: string) => indexOf(key) === -1 ? [] : labGroups(data, indexOf(key), section);
   const sections = chosenGroup ? sectionsOf(choice.group) : [];
   const labs = chosenGroup && choice.section ? labsOf(choice.group, choice.section) : [];
+  // Say which lab the groups are for ("English lab"), so the picker is not a mystery.
+  const labLabel = labs.length ? labGroupLabel(data, indexOf(choice.group), choice.section) : 'Lab group';
   const ready = Boolean(choice.group && choice.section && (!labs.length || choice.lab));
 
-  const pick = (patch: Partial<Choice>) => setChoice(current => {
+  // Picking while no section is chosen yet (a first visit) keeps the form open
+  // until Done, instead of jumping to the timetable on the last pick.
+  const pick = (patch: Partial<Choice>) => {
+    if (!ready) setEditing(true);
+    applyPick(patch);
+  };
+  const applyPick = (patch: Partial<Choice>) => setChoice(current => {
     const next = { ...current, ...patch };
     if ('group' in patch) {
       const options = patch.group ? sectionsOf(patch.group) : [];
@@ -399,14 +407,13 @@ export default function TimetableApp({ data: initialData, courseLinks: initialLi
               <option value="">Select</option>
               {sections.map(section => <option key={section} value={section}>{section}</option>)}
             </FilterSelect></span></label>
-          {labs.length > 0 && <label className={styles.field}><span>Lab group</span><span className={styles.select}>
+          {labs.length > 0 && <label className={styles.field}><span>{labLabel}</span><span className={styles.select}>
             <FilterSelect value={choice.lab} onChange={event => pick({ lab: event.target.value })}>
               <option value="">Select</option>
               {labs.map(lab => <option key={lab} value={lab}>{lab}</option>)}
             </FilterSelect></span></label>}
         </div>
-        {ready && editing && <button type="button" className="primary-button" onClick={() => setEditing(false)}>Done</button>}
-        {!ready && <p className={styles.setupNote} aria-hidden="true">Your section is saved on this phone, so next time it opens straight away.</p>}
+        <button type="button" className="primary-button" disabled={!ready} onClick={() => setEditing(false)}>Done</button>
       </div>}
 
       {ready && !editing && <>

@@ -69,7 +69,7 @@ export default function TimetableHubPage() {
           <p>Coming soon: {timetableCampuses.filter(campus => !campus.live).map(campus => campus.name).join(' and ')}.</p>
         </section>
 
-        <section aria-labelledby="questions">
+        <section aria-labelledby="questions" className={styles.foldAlways}>
           <h2 id="questions">Questions</h2>
           <FaqToggle />
           <div className={styles.faqs}>

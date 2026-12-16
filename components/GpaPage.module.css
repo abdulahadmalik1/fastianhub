@@ -193,6 +193,12 @@
   .foldAlways .faqToggle:checked + .faqOpen > span:first-child, .foldAlways .faqToggle:not(:checked) + .faqOpen > span:nth-child(2) { display: none; }
 }
 @media (hover: hover) { .faqOpen:hover { color: var(--accent); } }
+/* Timetable campus page: folded on PC only; on phones the questions already sit inside "About". */
+@media (max-width: 639px) {
+  .foldPcOnly .faqOpen { display: none; }
+  .foldPcOnly .faqToggle ~ .faqs { display: block; }
+  .guide section.foldPcOnly { margin-top: 0; }
+}
 .guide .cta {
   background: var(--accent-soft);
   color: var(--accent-dark);

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import FaqToggle from '@/components/FaqToggle';
 import Icon from '@/components/Icon';
 import StructuredData from '@/components/StructuredData';
 import TimetableApp from '@/components/TimetableApp';
@@ -168,8 +169,9 @@ export default async function CampusTimetablePage({ params }: Props) {
         <input type="checkbox" id="about-more" className={timetable.aboutToggle} />
         <label htmlFor="about-more" className={timetable.aboutMore}>About<Icon name="chevron" size={16} /></label>
         <div className={timetable.aboutBody}>
-          <section aria-labelledby="questions">
+          <section aria-labelledby="questions" className={`${styles.foldAlways} ${styles.foldPcOnly}`}>
             <h2 id="questions">Questions</h2>
+            <FaqToggle />
             <div className={styles.faqs}>
               {/* On phones the note above shows as this first question instead. */}
               <details className={timetable.aboutItem}><summary>What does this timetable cover?<Icon name="chevron" size={16} /></summary><p>{about}</p></details>

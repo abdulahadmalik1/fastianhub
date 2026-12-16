@@ -45,3 +45,17 @@ export function labGroups(timetable: Timetable, groupIndex: number, section: str
     .filter(s => s.length === section.length + 1 && s.startsWith(section) && /\d$/.test(s))
     .sort();
 }
+
+// Short names for the lab picker's label; any other lab uses FAST's own short name ("OOP Lab").
+const shortLabNames: Record<string, string> = { 'Functional English Lab': 'English lab' };
+
+/** What the lab group picker is about, kept short: "English lab" when one lab is split, else "Lab group". */
+export function labGroupLabel(timetable: Timetable, groupIndex: number, section: string) {
+  const groups = new Set(labGroups(timetable, groupIndex, section));
+  const courses = new Set(timetable.classes
+    .filter(c => c.group === groupIndex && c.lab && c.sections.some(s => groups.has(s)))
+    .map(c => c.course));
+  if (courses.size !== 1) return 'Lab group';
+  const course = timetable.courses[[...courses][0]];
+  return course ? shortLabNames[course.name] ?? course.abbr : 'Lab group';
+}
