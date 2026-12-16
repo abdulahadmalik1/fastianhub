@@ -44,7 +44,7 @@
 .finder.finder thead { background: none; color: var(--ink-1); }
 /* Short phone screens: the form is small here, so give the title room below the bar. */
 @media (max-width: 639px) and (max-height: 740px) {
-  .top.top { padding-top: 28px; gap: 18px; }
+  .top.top { padding-top: 38px; gap: 18px; }
 }
 /* "Grading scheme ↓": same space above (to the form) and below (to the first heading). */
 .schemeLink.schemeLink { margin-bottom: -10px; }
