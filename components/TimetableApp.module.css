@@ -863,11 +863,14 @@ main:has(> .aboutTimetable) { padding-bottom: 0; }
 
 /* Phones: a smaller section form. Slimmer fields and Done, tighter gaps. */
 @media (max-width: 639px) {
-  .panel:has(> .setup):not(:has(> .scheduleBar)) { padding-block: 16px; }
-  .setup { gap: 16px; }
-  .setup .field { gap: 4px; }
-  .setup .mobileBatch { margin-top: -2px; }
-  .setup .select select { height: 32px; font-size: 13.5px; padding-inline: 10px 28px; }
-  .setup .select::after { right: 10px; }
-  .setup > button { min-height: 0; height: 36px; padding-block: 0; margin-top: 4px; }
+  .panel:has(> .setup):not(:has(> .scheduleBar)) { padding: 14px 16px; }
+  .setup { gap: 13px; }
+  .setup .field { gap: 4px; font-size: 10.5px; }
+  .setup .setupIntro { gap: 2px; }
+  .setupIntro strong { font-size: 14.5px; }
+  .setupIntro span { font-size: 12px; }
+  .setup .mobileBatch { margin-top: -1px; }
+  .setup .select select { height: 30px; font-size: 13px; padding-inline: 10px 26px; border-radius: 7px; }
+  .setup .select::after { right: 10px; width: 5px; height: 5px; }
+  .setup > button { min-height: 0; height: 34px; padding-block: 0; margin-top: 3px; font-size: 12.5px; }
 }
