@@ -870,7 +870,8 @@ main:has(> .aboutTimetable) { padding-bottom: 0; }
   .setupIntro strong { font-size: 14.5px; }
   .setupIntro span { font-size: 12px; }
   .setup .mobileBatch { margin-top: -1px; }
-  .setup .select select { height: 30px; font-size: 13px; padding-inline: 10px 26px; border-radius: 7px; }
+  .setup .select select { height: 28px; font-size: 13px; padding-inline: 10px 26px; border-radius: 7px; }
   .setup .select::after { right: 10px; width: 5px; height: 5px; }
-  .setup > button { min-height: 0; height: 34px; padding-block: 0; margin-top: 3px; font-size: 12.5px; }
+  /* Done: a compact button centred under the form, not a full-width bar. */
+  .setup > button { align-self: center; width: 160px; min-width: 0; min-height: 0; height: 32px; padding: 0 16px; margin-top: 4px; border-radius: 8px; font-size: 12.5px; }
 }
