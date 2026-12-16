@@ -856,3 +856,18 @@ main:has(> .aboutTimetable) { padding-bottom: 0; }
   .setup .mobileBatch { margin-top: -6px; }
   .setup > button { margin-top: 6px; }
 }
+
+/* The sync status shows once the visitor has a timetable, not while they first pick a
+   section. (A returning visitor's saved section is marked before the first paint.) */
+.sheet:has(.setup[data-first-visit]):not(:has(.panel[data-saved])) .syncStatus { display: none; }
+
+/* Phones: a smaller section form. Slimmer fields and Done, tighter gaps. */
+@media (max-width: 639px) {
+  .panel:has(> .setup):not(:has(> .scheduleBar)) { padding-block: 16px; }
+  .setup { gap: 16px; }
+  .setup .field { gap: 4px; }
+  .setup .mobileBatch { margin-top: -2px; }
+  .setup .select select { height: 32px; font-size: 13.5px; padding-inline: 10px 28px; }
+  .setup .select::after { right: 10px; }
+  .setup > button { min-height: 0; height: 36px; padding-block: 0; margin-top: 4px; }
+}

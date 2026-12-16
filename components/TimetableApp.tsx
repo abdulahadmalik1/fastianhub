@@ -132,6 +132,8 @@ export default function TimetableApp({ data: initialData, courseLinks: initialLi
   // (a later mount or navigation), so keep it only if it is already in the page.
   const [bootScript] = useState(() => typeof document === 'undefined' || document.getElementById('tt-boot') !== null);
   const [editing, setEditing] = useState(false);
+  // False until the visitor has a timetable (a saved section, or Done pressed once).
+  const [hasTimetable, setHasTimetable] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
   const [day, setDay] = useState<number | 'week'>(0);
   const [query, setQuery] = useState('');
@@ -147,6 +149,7 @@ export default function TimetableApp({ data: initialData, courseLinks: initialLi
         try { restored = JSON.parse(localStorage.getItem(storageKey) ?? 'null'); } catch { restored = null; }
       }
       if (restored && typeof restored.group === 'string') setChoice({ ...emptyChoice, ...restored });
+      if (restored?.section) setHasTimetable(true);
       const today = new Date();
       setNow(today);
       setDay(today.getDay() === 0 ? 0 : Math.min(today.getDay() - 1, 5));
@@ -366,10 +369,10 @@ export default function TimetableApp({ data: initialData, courseLinks: initialLi
           {[0, 1, 2].map(i => <li key={i} className={styles.class}><span /><span /></li>)}
         </ul>
       </>}
-      {(!ready || editing) && <div className={`${styles.setup} ${loaded ? '' : styles.pending}`}>
+      {(!ready || editing) && <div className={`${styles.setup} ${loaded ? '' : styles.pending}`} data-first-visit={hasTimetable ? undefined : ''}>
         {/* Phones only: a short heading so the form fills its box. */}
         <div className={styles.setupIntro} aria-hidden="true">
-          <strong>{editing ? 'Change your section' : 'Find your classes'}</strong>
+          <strong>{hasTimetable ? 'Change your section' : 'Find your classes'}</strong>
           <span>Pick your batch, program and section.</span>
         </div>
         <fieldset className={styles.batches}>
@@ -413,7 +416,7 @@ export default function TimetableApp({ data: initialData, courseLinks: initialLi
               {labs.map(lab => <option key={lab} value={lab}>{lab}</option>)}
             </FilterSelect></span></label>}
         </div>
-        <button type="button" className="primary-button" disabled={!ready} onClick={() => setEditing(false)}>Done</button>
+        <button type="button" className="primary-button" disabled={!ready} onClick={() => { setEditing(false); setHasTimetable(true); }}>Done</button>
       </div>}
 
       {ready && !editing && <>
